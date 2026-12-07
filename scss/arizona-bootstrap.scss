@@ -117,6 +117,3 @@
 // Deprecated brand color names. Imported last so the old class names can
 // extend every rule that uses the new class names.
 @import "deprecated/colors";
-
-// TEMP: deliberate change to test visual regression (#10). Will be reverted.
-.badge { letter-spacing: .3em; }
