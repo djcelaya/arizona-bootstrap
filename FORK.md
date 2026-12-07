@@ -27,7 +27,9 @@ changed pages with a link to a report of before, after and diff images at
 `https://djcelaya.github.io/arizona-bootstrap/vr-reports/<branch>/`.
 
 The check passes whenever the comparison ran; it fails only if something
-broke. PRs that can't change the docs' appearance skip it.
+broke. A PR skips it only when every file it changes is on a short list of
+files that can't affect the docs' appearance (Markdown outside `site/`, other
+workflows, lint settings and the like); any other file runs the comparison.
 
 Run the same comparison locally (needs Playwright's Chromium:
 `npx playwright install chromium`):

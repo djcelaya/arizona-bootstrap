@@ -19,7 +19,8 @@
 # stacked PR is compared with the branch it merges into, not with main. It
 # reruns when the PR is pushed to, reopened, or retargeted to another base.
 #
-# PRs that can't change anything visual skip the comparison and say so.
+# A PR skips the comparison, and says so, only when every file it changes is
+# on a short list of files that can't affect the docs (see the scope step).
 #
 # Every job is skipped outside forks, so this never runs in az-digital.
 name: Visual regression
@@ -74,12 +75,35 @@ jobs:
           echo "slug=${slug}" >> "$GITHUB_OUTPUT"
           changed=$(git diff --name-only "$BASE_SHA" HEAD)
           printf 'Files changed by this PR:\n%s\n' "$changed"
-          # Anything that feeds the CSS, JS or docs build.
-          if printf '%s\n' "$changed" | grep -qE '^(scss|js|site|build|dist)/|^(package\.json|package-lock\.json|hugo_template\.yml)$|^scripts/create-hugo-config\.sh$|^fork-vr/|^playwright\.fork-vr\.config\.ts$|^scripts/fork-vr|^\.github/workflows/fork-visual-regression\.yml$'; then
-            echo "visual=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "visual=false" >> "$GITHUB_OUTPUT"
-            echo "No file that affects the docs' appearance changed; skipping the comparison."
+          # Deny by default: these files can't change how the docs look, and
+          # anything else runs the comparison, including any file added later
+          # that nobody listed here. Keep this list short and certain.
+          non_visual() {
+            case "$1" in
+              .github/workflows/fork-visual-regression.yml) return 1 ;;
+              .github/*) return 0 ;;
+              site/*) return 1 ;;
+              *.md | LICENSE) return 0 ;;
+              .eslintignore | .eslintrc.json | .stylelintignore | .stylelintrc.json) return 0 ;;
+              .gitattributes | .gitignore) return 0 ;;
+              Dockerfile | linkinator.config.json) return 0 ;;
+              # Upstream's own visual regression setup (fork-vr/ uses only tests/utils/).
+              playwright.config.ts | tests/global-setup.ts | tests/visual-regression.spec.ts) return 0 ;;
+              scripts/build-container.sh | scripts/create-release.sh | scripts/expose-review-site.sh) return 0 ;;
+              scripts/lint.sh | scripts/serve-review-site.sh | scripts/vr-url-test.sh) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+          visual=false
+          while IFS= read -r file; do
+            if [ -n "$file" ] && ! non_visual "$file"; then
+              echo "Can affect the docs' appearance: ${file}"
+              visual=true
+            fi
+          done <<< "$changed"
+          echo "visual=${visual}" >> "$GITHUB_OUTPUT"
+          if [ "$visual" = false ]; then
+            echo "Every changed file is on the non-visual list; skipping the comparison."
           fi
       - name: Set up Node.js
         if: steps.scope.outputs.visual == 'true'
