@@ -31,6 +31,12 @@ broke. A PR skips it only when every file it changes is on a short list of
 files that can't affect the docs' appearance (Markdown outside `site/`, other
 workflows, lint settings and the like); any other file runs the comparison.
 
+Editing a PR's title or description doesn't compare again: the run waits for
+the comparison of the PR's latest commit and passes only if it passed. The
+check is never skipped, because GitHub counts a skipped required check as
+passing and a later failure doesn't undo that. A PR from another repository
+fails the check (it isn't compared there), rather than skipping it.
+
 To rerun the check for a PR (for example when GitHub failed to start the
 automatic run), open the Actions tab, choose **Visual regression**, then **Run
 workflow** on the PR's branch. It compares exactly as the automatic run does and

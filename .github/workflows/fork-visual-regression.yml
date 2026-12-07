@@ -33,14 +33,16 @@ name: Visual regression
 on:
   pull_request:
     # edited: rerun when the PR's base branch is changed (e.g. retargeting a
-    # stacked PR); edits to the title or description are ignored below.
+    # stacked PR). Title and description edits only carry the last result
+    # forward (see "Carry the last result forward" below).
     types: [opened, synchronize, reopened, edited]
   # Manual rerun for a PR: run it on the PR's branch (see above).
   workflow_dispatch:
 
 # A newer push (or base change, or manual rerun) on the same PR's branch makes
 # an older comparison pointless. Title and description edits get a group of
-# their own, so they can't cancel a real comparison that is still running.
+# their own, so they can't cancel a real comparison that is still running
+# (they wait for it instead).
 concurrency:
   group: fork-visual-regression-${{ github.head_ref || github.ref_name }}${{ (github.event.action == 'edited' && !github.event.changes.base) && format('-ignored-{0}', github.run_id) || '' }}
   cancel-in-progress: true
@@ -55,20 +57,31 @@ env:
 jobs:
   compare:
     name: Compare docs screenshots with base
-    # Only PRs from branches in this repository: the job publishes to
-    # gh-pages and comments, which other forks' PRs can't be trusted to do.
-    # Manual runs need write access to start, so they're trusted.
-    if: >-
-      github.event.repository.fork
-      && (github.event_name == 'workflow_dispatch'
-        || (github.event.pull_request.head.repo.full_name == github.repository
-          && (github.event.action != 'edited' || github.event.changes.base)))
+    # This job is required to merge, and GitHub counts a skipped job as
+    # passing: if any run of it on a PR's head commit passed or was skipped,
+    # the requirement is met, and later failures don't take that back. So in
+    # a fork it is never skipped at job level; every "don't compare" decision
+    # is a step that ends the job with an honest pass or failure.
+    if: github.event.repository.fork
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
+      actions: read
+      checks: read
       contents: write
       pull-requests: write
     steps:
+      # The job publishes to gh-pages and comments, which a PR from another
+      # repository can't be trusted to do. Fail rather than skip, so such a PR
+      # isn't mergeable on a check that never looked at it. Manual runs need
+      # write access to start, so they're trusted.
+      - name: Refuse pull requests from other repositories
+        if: >-
+          github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          echo "::error::Not compared: this PR comes from another repository, and the comparison only runs for branches in this one. Check it by hand."
+          exit 1
       # Sets PR_NUMBER, HEAD_REF, PR_HEAD_SHA and BASE_SHA for the steps below.
       # A pull_request event carries them. A manual run looks up the open PR
       # from the branch it was started on, and uses GitHub's test merge of it,
@@ -118,17 +131,78 @@ jobs:
             core.exportVariable('HEAD_REF', pr.head.ref);
             core.exportVariable('PR_HEAD_SHA', pr.head.sha);
             core.exportVariable('BASE_SHA', base);
+      # A title or description edit changes nothing to compare, but it still
+      # starts this job (a trigger can't tell those edits from a base change).
+      # Instead of comparing again, end with what the comparisons already on
+      # the PR's head commit say: pass only if one of them passed, waiting for
+      # any that are still running. Never pass early: a pass can't be taken
+      # back. Only runs started before this one count, so two quick edits
+      # can't wait on each other.
+      - name: Carry the last result forward (title or description edit)
+        id: edit
+        if: github.event.action == 'edited' && !github.event.changes.base
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const name = 'Compare docs screenshots with base';
+            const sha = process.env.PR_HEAD_SHA;
+            const short = sha.slice(0, 7);
+            // A job's id is also the id of its check run.
+            const { data: { jobs } } = await github.rest.actions.listJobsForWorkflowRun({
+              ...context.repo,
+              run_id: context.runId,
+            });
+            const self = jobs.find((j) => j.name === name)?.id;
+            if (!self) {
+              core.setFailed("Can't find this job's own check run.");
+              return;
+            }
+            const earlier = async () => (await github.paginate(github.rest.checks.listForRef, {
+              ...context.repo,
+              ref: sha,
+              check_name: name,
+              filter: 'all',
+              per_page: 100,
+            })).filter((c) => c.app?.slug === 'github-actions' && c.id < self);
+
+            let runs = await earlier();
+            const deadline = Date.now() + 40 * 60 * 1000;
+            while (!runs.some((c) => c.conclusion === 'success')
+              && runs.some((c) => c.status !== 'completed')
+              && Date.now() < deadline) {
+              core.info(`Waiting for ${runs.filter((c) => c.status !== 'completed').length} comparison(s) of ${short} to finish…`);
+              await new Promise((r) => setTimeout(r, 30000));
+              runs = await earlier();
+            }
+
+            const passed = runs.find((c) => c.conclusion === 'success');
+            if (passed) {
+              core.info(`The comparison of ${short} passed (${passed.html_url}); carrying that forward.`);
+              await core.summary.addRaw(`Title or description edit: carried forward the passing comparison of ${short}, ${passed.html_url}.`).write();
+              return;
+            }
+            if (runs.some((c) => c.status !== 'completed')) {
+              core.setFailed(`The comparison of ${short} was still running after 40 minutes. Rerun this job once it has finished.`);
+            } else if (runs.length) {
+              const last = runs.reduce((a, b) => (a.id > b.id ? a : b));
+              core.setFailed(`No comparison of ${short} has passed (the latest ended "${last.conclusion}": ${last.html_url}). Fix the PR and push, or rerun the comparison.`);
+            } else {
+              core.setFailed(`${short} hasn't been compared yet. Push to the PR, or run this workflow on its branch from the Actions tab.`);
+            }
       # The default checkout for pull_request is the PR merged into its base,
       # so comparing it with the base shows exactly what the PR changes. A
       # manual run checks out the same kind of merge, found above.
       - name: Checkout repository to workspace
+        if: steps.edit.outcome == 'skipped'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.pr.outputs.checkout }}
       - name: Fetch the base commit
+        if: steps.edit.outcome == 'skipped'
         run: git fetch -q --depth=1 origin "$BASE_SHA"
       - name: Decide whether the PR can change anything visual
         id: scope
+        if: steps.edit.outcome == 'skipped'
         run: |
           slug=$(printf '%s' "$HEAD_REF" | sed -e 's#[^A-Za-z0-9._-]#-#g')
           echo "slug=${slug}" >> "$GITHUB_OUTPUT"
