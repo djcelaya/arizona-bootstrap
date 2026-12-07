@@ -5,8 +5,8 @@ import { getData } from '@libs/data'
 import { getSlug } from '@libs/utils'
 
 // Arizona Bootstrap: `site/data/examples.yml` is shared with the Hugo site, so it still lists examples the Astro site
-// doesn't build: the RTL ones (dropped, see ASTRO-MIGRATION.md) and Arizona's own, not ported yet (step 6). Only list
-// the examples that have a page. Remove this filter once Hugo is gone and the data file matches.
+// doesn't build: the RTL ones (dropped, see ASTRO-MIGRATION.md). Only list the examples that have a page. Remove this
+// filter, and the RTL group from the data file, once Hugo is gone.
 const exampleModules = import.meta.glob('../../assets/examples/*/index.astro')
 const builtExamples = new Set(Object.keys(exampleModules).map((file) => file.split('/').at(-2)))
 

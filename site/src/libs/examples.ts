@@ -33,8 +33,11 @@ export function getAliasedExamplesPages(pages: AstroInstance[]) {
   return pages.filter(isAliasedAstroInstance)
 }
 
+// Arizona Bootstrap: the path from `assets/examples/` to the page's folder, so nested examples keep their parent
+// (`navbar-az/secondary/index.astro` is the `navbar-az/secondary` example, at `examples/navbar-az/secondary/`). For a
+// top-level example this is the folder name, as upstream returns.
 export function getExampleNameFromPagePath(examplePath: string) {
-  const matches = examplePath.match(/([^/]+)\/(?:[^/]+)\.astro$/)
+  const matches = examplePath.match(/assets\/examples\/(.+)\/(?:[^/]+)\.astro$/)
 
   if (!matches || !matches[1]) {
     throw new Error(`Failed to get example name from path: '${examplePath}'.`)
@@ -57,8 +60,9 @@ function getExamplesAssetsRecursively(source: string, assets: string[] = []) {
   return assets
 }
 
+// Arizona Bootstrap: keep the whole path under `assets/examples/`, so assets of nested examples get their own URL.
 function sanitizeAssetPath(assetPath: string) {
-  const matches = assetPath.match(/([^\/\\]+[\/\\][^\/\\]+\.\w+)$/)
+  const matches = assetPath.match(/assets[\/\\]examples[\/\\](.+\.\w+)$/)
 
   if (!matches || !matches[1]) {
     throw new Error(`Failed to get example asset path from path: '${assetPath}'.`)
