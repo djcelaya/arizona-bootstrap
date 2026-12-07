@@ -68,6 +68,10 @@ jobs:
         run: echo "::add-matcher::.github/fork-problem-matchers.json"
       - name: npm run css-lint-vars
         run: npm run css-lint-vars
+        env:
+          # fusv colors its output on GitHub Actions, and the color codes
+          # stop the problem matcher from recognizing file:line.
+          NO_COLOR: 1
 
   eslint:
     name: JavaScript (ESLint)
