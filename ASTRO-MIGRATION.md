@@ -187,6 +187,24 @@ The Astro site uses Bootstrap v5.3.8's layout from the first commit, so nothing 
   - In the browser: `navbar-az.css` loads on the sub-pages, the fullscreen navbar's collapse menus work, and the pages log no errors.
 - **Found, not caused by this port:** a scripted click on a `navbar-az` dropdown doesn't leave the menu open, on Hugo as well as Astro. Worth a manual check, not part of this port.
 
+## Step 7: preview and Hugo-vs-Astro comparison (done)
+
+- **Fork preview:** branches that have `site/astro.config.ts` also build the Astro docs and publish them inside their Hugo preview, at `https://<owner>.github.io/<repo>/<branch>/astro/` (Hugo has no `astro` page, so the folder is free). The run summary links both.
+- **Hugo-vs-Astro visual regression:** `scripts/fork-vr.sh --astro` builds this checkout's Hugo docs as "before" and its Astro docs as "after" and compares every page, with the same screenshots and summary as the base comparison. The visual regression workflow runs it as a second job, "Compare Hugo and Astro docs screenshots", on branches with the Astro site. It posts its own PR comment ("Hugo vs Astro") and publishes its report at `vr-astro/<branch>/`, removed with the branch. On branches without the Astro site the job does nothing. Like the base comparison, it passes whenever the comparison ran.
+- **Parity gaps fixed** (found by that comparison):
+  - Page descriptions lost their inline HTML, such as the "Custom Arizona Bootstrap Component" badge: `remark-html` sanitized it. Descriptions now render like Hugo's `markdownify`.
+  - A badge on a line of its own is a paragraph in Hugo but a bare `<span>` in MDX, so the space after it was missing (37 badges on 16 pages). Same for the download page's button.
+  - MDX wrapped text on its own line inside HTML in `<p>`, adding space in the font and icons alerts and the get-involved channels table. Their text is now on the tag's line.
+  - A typo carried over from the conversion: `<hr />` instead of `<hr>` in the horizontal rule page's prose.
+- **Remaining differences, all expected:** in CI, 113 of 161 pages still differ, for these reasons:
+  - Bootstrap v5.3.6–5.3.8 changes: rewritten sections (list group, pagination, input group, range, checks and radios, floating labels, offcanvas, migration), the card quote example, the placeholders description, the accordion's new Usage section, and the integrity note on the introduction page.
+  - Code blocks: Astro's Prism output and Bootstrap v5.3.8's code snippet wrapper are a few pixels taller than Hugo's, and `ScssDocs` labels show the full `node_modules/bootstrap/` path. Almost every page has code, so this alone marks most pages as changed.
+  - Heading anchor links: Astro adds a `#` link to every heading, as upstream does; Arizona's Hugo build has none. Long headings wrap to two lines because of it.
+  - Quote style: Hugo turns straight quotes in Markdown into curly ones; Astro (like upstream) prints them as written. Turning on Astro's `smartypants` would also curl the quotes upstream already writes by hand in its examples, so it stays off.
+  - Pages that only one side has: the dropped RTL examples and `/docs` (removed), `/docs/versions` (new).
+- **Small fix to the existing comment:** a changed home page was linked as `<preview>//`; both comparisons now link it as `<preview>/`.
+- **Checks:** CI ran both comparisons on the PR (both pass), the Astro preview and the `vr-astro` report are live on GitHub Pages, and a spot check of the preview's links resolves under the `/astro` base.
+
 ## Proposed order
 
 1. Scaffold the Astro site from Bootstrap v5.3.8 in the upstream layout above, with Arizona's CSS and JS, building to `_site-astro` next to Hugo's `_site`.

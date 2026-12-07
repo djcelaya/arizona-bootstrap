@@ -183,7 +183,7 @@ jobs:
             const preview = `${process.env.AZ_PAGES_HOST}/${process.env.AZ_PAGES_REPO}/${process.env.SLUG}${astro ? '/astro' : ''}`;
             const max = 25;
             const list = (pages, link) => pages.slice(0, max)
-              .map((p) => (link ? `- [\`${p}\`](${preview}${p}/)` : `- \`${p}\``))
+              .map((p) => (link ? `- [\`${p}\`](${preview}${p === '/' ? '' : p}/)` : `- \`${p}\``))
               .concat(pages.length > max ? [`- …and ${pages.length - max} more`] : [])
               .join('\n');
 
