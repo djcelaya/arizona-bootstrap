@@ -166,12 +166,26 @@ The Astro site uses Bootstrap v5.3.8's layout from the first commit, so nothing 
   - The two download-page sections that Bootstrap added after v5.3.5, Bun and the IntelliSense extension. Both are Bootstrap-only, like the package managers Arizona already removed from that page.
   - `addStackblitzJs` flags, which do nothing now.
 - **Shims removed:** the sidebar fails the build for a missing page again. The placeholder config keys (`blog`, `x`, `download.dist*`, `cdn.css_rtl*`) are gone. `icons` points to Arizona's icons page, the same value as Hugo.
-- **Waiting for step 6:** the navbar page's link to the `navbar-az-fullscreen` example is plain text with a `TODO step 6` comment until that example is ported.
+- **Waiting for step 6:** the navbar page's link to the `navbar-az-fullscreen` example was plain text until that example was ported (done in step 6).
 - **Checks:**
   - Every page's visible text and the classes used in its examples were compared with Hugo's. The remaining differences are Bootstrap v5.3.6–5.3.8 changes, code highlighting, and the shared JS options tables (`JsDataAttributes`).
   - Linkinator under a base path finds only the upstream `href="/"` placeholders.
   - In the browser: images load on the image-heavy pages, and the color contrast filter, background wrapper demo, tooltips and live toast work.
 - **Found, not caused by this port:** `js/src/accordion-anchors.js` throws `Cannot read properties of undefined (reading 'classList')` when the URL hash points at an element without a button (it checks `targetButton[0] === null`, but an empty `NodeList` gives `undefined`). Hugo does the same, for example on `components/navbar/#az-navbar`. It's a library bug, so it gets its own fix.
+
+## Step 6: examples (done)
+
+- **All of Arizona's examples now exist in Astro** (187 built pages).
+  - The 30 upstream examples Arizona changed carry those changes on top of v5.3.8, applied the same way as the step 5 pages (152 changes).
+  - The Arizona-only `navbar-az` (with `secondary` and `tertiary` sub-pages) and `navbar-az-fullscreen` (with 8 sub-pages) were converted from Hugo. Their front matter became `export const title` / `extra_css`, and `docsref` became `getVersionedDocsPath()`, with the trailing slash Hugo's `docsref` adds. Without that slash, relative `extra_css` such as `navbar-az.css` resolves one folder too high.
+  - The 6 RTL examples stay dropped (see "Guiding rule").
+- **Nested examples:** `src/libs/examples.ts` took only the first folder under `assets/examples/` as the example name, so sub-pages such as `navbar-az/secondary` were not built. It now takes the whole path, and asset paths keep their sub-folders, so `../navbar-az.css` works.
+- **Examples list:** Navbar AZ and Navbar AZ fullscreen appear on the examples page, and the navbar docs page links to the fullscreen example again (the step 5 TODO is gone).
+- **Checks:**
+  - Every example's body was compared with Hugo's. All match apart from upstream changes: trailing-slash differences in two links, the cheatsheet's RTL link (RTL is dropped) and code snippet wrapper, and a missing space in a class on `navbars` that upstream fixed.
+  - Linkinator under a base path finds only the upstream `href="/"` placeholders.
+  - In the browser: `navbar-az.css` loads on the sub-pages, the fullscreen navbar's collapse menus work, and the pages log no errors.
+- **Found, not caused by this port:** a scripted click on a `navbar-az` dropdown doesn't leave the menu open, on Hugo as well as Astro. Worth a manual check, not part of this port.
 
 ## Proposed order
 
