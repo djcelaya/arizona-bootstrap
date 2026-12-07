@@ -75,7 +75,8 @@ Inline shortcodes (`{{< name.inline >}}` Go templates) appear in 27 pages. Boots
 
 ## Configuration and build
 
-- **Config:** Hugo's config is generated from `hugo_template.yml` by `scripts/create-hugo-config.sh`. Bootstrap's Astro site reads `config.yml` through a Zod schema in `libs/config.ts`, so Arizona's values (CDN URLs and hashes, `repo`, `azdigital`, color mode settings and so on) need moving and the schema extending. Algolia keys are required by Bootstrap's schema, but Arizona's config has none.
+- **Config:** Hugo's config is generated from `hugo_template.yml` by `scripts/create-hugo-config.sh`. Bootstrap's Astro site reads `config.yml` through a Zod schema in `libs/config.ts`, so Arizona's values (CDN URLs and hashes, `repo`, `azdigital`, color mode settings and so on) need moving and the schema extending. Algolia keys are required by Bootstrap's schema, but Arizona has none.
+- **Search:** docs search doesn't work today. The navbar shows a DocSearch box, but there are no Algolia keys behind it. For the port, make `algolia` optional in the config schema and hide the search box when it's missing, so Astro matches today's behavior without a broken box. Working search is a separate follow-up. Bootstrap's own `main` (Bootstrap 6) uses Pagefind, which builds a static search index at build time with no outside service, so it would also work on previews.
 - **Base path (the biggest structural gap).** Arizona serves the docs under a path prefix (`AZ_SITE_BASE_URL`, for example `/arizona-bootstrap/<branch>` for fork previews), and Hugo applies it through `relURL`. Bootstrap's Astro site assumes it's hosted at the root: `getVersionedDocsPath()` returns `/docs/<version>/...`, and `astro.config.ts` sets `site` but not `base`. Supporting a prefix means setting Astro's `base` and making every generated link respect it. Prove this early, because the fork preview can't switch to Astro without it.
 - **Hugo-specific tooling** that will need an Astro path:
   - `package.json` `docs-*` scripts, and `npm test`
@@ -96,6 +97,5 @@ Inline shortcodes (`{{< name.inline >}}` Go templates) appear in 27 pages. Boots
 
 ## Open questions
 
-- Does docs search work today? The navbar has a DocSearch box, but there are no Algolia keys in `hugo_template.yml`.
 - Should the Astro site replace `site/` in place at the end, or live in its own folder for good? Replacing in place is closer to how upstream Bootstrap works, but makes the side-by-side period harder.
 - The RTL examples load `arizona-bootstrap.rtl.min.css`, which the build doesn't produce. Port them as they are, or drop them?
