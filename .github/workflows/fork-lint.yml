@@ -1,0 +1,91 @@
+# Lint checks for forks of Arizona Bootstrap.
+#
+# Upstream runs all its linters inside one Docker-based job of the review-site
+# workflow, which can't run in a fork. Here each linter is its own check, and
+# each check runs exactly one npm script, so a failure is reproduced locally
+# with the command in the check's name:
+#
+#   Lint / CSS & SCSS (Stylelint)        npm run css-lint-stylelint
+#   Lint / Unused SCSS variables (fusv)  npm run css-lint-vars
+#   Lint / JavaScript (ESLint)           npm run js-lint
+#
+# Problems also show as inline annotations on the pull request's changed
+# files: ESLint through the matcher actions/setup-node installs, Stylelint
+# and fusv through .github/fork-problem-matchers.json.
+#
+# Every job is skipped outside forks, so this never runs in az-digital.
+name: Lint
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# A newer push to the same PR or branch makes older lint runs pointless.
+concurrency:
+  group: fork-lint-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  stylelint:
+    name: CSS & SCSS (Stylelint)
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository to workspace
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Enable inline annotations
+        run: echo "::add-matcher::.github/fork-problem-matchers.json"
+      - name: npm run css-lint-stylelint
+        run: npm run css-lint-stylelint -- --formatter compact
+
+  fusv:
+    name: Unused SCSS variables (fusv)
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository to workspace
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Enable inline annotations
+        run: echo "::add-matcher::.github/fork-problem-matchers.json"
+      - name: npm run css-lint-vars
+        run: npm run css-lint-vars
+        env:
+          # fusv colors its output on GitHub Actions, and the color codes
+          # stop the problem matcher from recognizing file:line.
+          NO_COLOR: 1
+
+  eslint:
+    name: JavaScript (ESLint)
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository to workspace
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: npm run js-lint
+        run: npm run js-lint

@@ -1,0 +1,30 @@
+{
+  "problemMatcher": [
+    {
+      "owner": "fork-stylelint-compact",
+      "pattern": [
+        {
+          "regexp": "^(.+): line (\\d+), col (\\d+), (error|warning) - (.+) \\(([^()]+)\\)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5,
+          "code": 6
+        }
+      ]
+    },
+    {
+      "owner": "fork-fusv",
+      "severity": "error",
+      "pattern": [
+        {
+          "regexp": "^\\s+- (\\$\\S+) (\\S+):(\\d+)$",
+          "message": 1,
+          "file": 2,
+          "line": 3
+        }
+      ]
+    }
+  ]
+}
