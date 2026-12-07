@@ -1,0 +1,19 @@
+---
+import { getVersionedBsJsProps } from '@libs/bootstrap'
+import type { Layout } from '@libs/layout'
+import DocsScripts from './DocsScripts.astro'
+
+interface Props {
+  layout: Layout
+}
+
+const { layout } = Astro.props
+---
+
+<script is:inline {...getVersionedBsJsProps()}></script>
+{/* Arizona Bootstrap: the bundle exposes `arizonaBootstrap`, and Bootstrap's docs scripts expect `bootstrap`. */}
+<script is:inline>window.bootstrap = window.arizonaBootstrap</script>
+
+<script src="../assets/application.js"></script>
+
+{layout === 'docs' && <DocsScripts />}

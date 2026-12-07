@@ -1,0 +1,10 @@
+---
+import { getVersionedBsCssProps } from '@libs/bootstrap'
+import type { Layout } from '@libs/layout'
+
+interface Props {
+  layout: Layout
+}
+---
+
+<link {...getVersionedBsCssProps()} />

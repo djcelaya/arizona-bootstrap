@@ -101,6 +101,16 @@ The Astro site uses Bootstrap v5.3.8's layout from the first commit, so nothing 
   - Hugo mounts all of `site/static`, so it would also publish the Astro `[version]` folder. Exclude it in the Hugo mount, or keep a single copy of the images that both read.
 - If sharing `site/` turns out messier than expected, fall back to a temporary `site-astro/` folder and move it in at the end.
 
+## Steps 1 and 2: scaffold and base path (done)
+
+- `site/src`, `site/astro.config.ts`, `site/tsconfig.json` and a root `config.yml` are copied from Bootstrap v5.3.8, without the 6 RTL examples. `npm run astro-build` writes to `_site-astro`; `npm run astro-dev` serves on port 9001. Hugo is unchanged and still builds the same `_site`.
+- Pages load Arizona's `dist/` CSS and JS, and the docs Sass uses Arizona's variables plus `_custom-docs.scss`. The bundle's `arizonaBootstrap` global is aliased to `bootstrap` for Bootstrap's docs scripts.
+- Removed, as in Arizona's Hugo docs: Algolia search (hidden, see "Search"), StackBlitz, Carbon ads, Fathom analytics, Bootstrap-only links, and the pages Arizona doesn't have (`about/brand`, `about/team`, `about/translations`, `extend/icons`, and the `best-practices`, `parcel`, `rtl`, `vite` and `webpack` guides).
+- **Base path:** `AZ_SITE_HOST` and `AZ_SITE_BASE_URL` work like they do for Hugo. `getBasePath()` sets Astro's `base`, `getVersionedDocsPath()` (and so `[[docsref:]]`) includes it, and a new `getSitePath()` handles other root links. Content links written as `/docs/[[config:docs_version]]/...` became `[[docsref:...]]`. A build under `/arizona-bootstrap/<branch>` crawled with linkinator has no broken links besides upstream placeholders (`href="/"` in example markup, `localhost:9001` in `contribute`).
+- **Temporary, until the content port:** the sidebar and examples list skip entries in the shared `site/data/*.yml` that have no Astro page yet. `config.yml` has a few Bootstrap placeholder values that unported pages still read. Unported pages still read Bootstrap's own Sass and JS from `node_modules/bootstrap/`. Content, layouts and the home page are still Bootstrap's.
+- Static files stay in Hugo's `site/static/docs/5.3/`. A helper maps Bootstrap's `docs/[version]` paths to it, so Hugo needs no mount change.
+- PostCSS config is inline in `astro.config.ts`, so no `site/postcss.config.cjs` can affect Hugo's PostCSS step.
+
 ## Proposed order
 
 1. Scaffold the Astro site from Bootstrap v5.3.8 in the upstream layout above, with Arizona's CSS and JS, building to `_site-astro` next to Hugo's `_site`.

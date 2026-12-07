@@ -7,3 +7,7 @@
 /site/static/sw.js
 /site/layouts/partials/
 /site/**/*.md
+/_site-astro/
+/site/dist/
+/site/public/
+/site/.astro/

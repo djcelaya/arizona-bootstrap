@@ -52,3 +52,9 @@ Thumbs.db
 /playwright/.cache/
 /.vr-baselines/
 /tests/.vr-pages.json
+
+# Astro docs site (experiment/astro-docs): build output and generated folders
+/_site-astro/
+/site/dist/
+/site/.astro/
+/site/public/
