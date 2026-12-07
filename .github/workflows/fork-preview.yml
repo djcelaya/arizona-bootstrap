@@ -81,11 +81,14 @@ jobs:
           git config --global user.name github-actions
 
           # Check out gh-pages next to the source (it shares the checkout's
-          # credentials), creating it on the first run.
+          # credentials), creating it on the first run. Remember which commit
+          # was live, so the force push below only replaces that one.
           if git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
             git fetch --depth=1 origin gh-pages
+            live=$(git rev-parse FETCH_HEAD)
             git worktree add -B gh-pages pages FETCH_HEAD
           else
+            live=''
             git worktree add --orphan -b gh-pages pages
           fi
 
@@ -117,12 +120,17 @@ jobs:
           </html>
           HTML
 
+          # gh-pages holds only generated files, so keep it as one commit with
+          # no history: old and deleted previews would otherwise pile up in the
+          # repository (#7). Every preview can be rebuilt from its branch.
           git add -A
           if git diff --cached --quiet; then
             echo "gh-pages is already up to date."
           else
-            git commit -q -m "$message"
-            git push origin HEAD:gh-pages
+            commit=$(git commit-tree "$(git write-tree)" -m "$message")
+            # Deploys run one at a time (see concurrency), and the lease makes
+            # the push fail rather than drop a gh-pages change made elsewhere.
+            git push --force-with-lease="gh-pages:${live}" origin "${commit}:refs/heads/gh-pages"
           fi
       - name: Show the preview URL
         if: github.event_name == 'push'
