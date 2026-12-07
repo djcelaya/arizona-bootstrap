@@ -52,7 +52,7 @@ const configSchema = z.object({
   }),
   enable_color_mode_toggler: z.boolean(),
   github_org: z.string().url(),
-  icons: z.string().url().optional(),
+  icons: z.string(),
   repo: z.string().url(),
   rfs_version: zPrefixedVersionSemver,
   subtitle: z.string(),
@@ -76,7 +76,17 @@ export function getConfig(): Config {
 
   try {
     // Load the config from the `config.yml` file.
-    const rawConfig = yaml.load(fs.readFileSync('./config.yml', 'utf8')) as Record<string, unknown>
+    // Arizona Bootstrap: fill in the same placeholders as `hugo_template.yml` first (see `fillPlaceholders()`).
+    const rawConfig = yaml.load(fillPlaceholders(fs.readFileSync('./config.yml', 'utf8'))) as Record<string, any>
+
+    // Arizona Bootstrap: the SRI hashes live in `hugo_template.yml`, where `npm run release-sri` updates them.
+    const hugoCdn = (yaml.load(fs.readFileSync('./hugo_template.yml', 'utf8')) as any).params.cdn as Record<string, string>
+
+    for (const [key, value] of Object.entries(rawConfig.cdn as Record<string, string>)) {
+      if (value === '{{from_hugo_template}}') {
+        rawConfig.cdn[key] = hugoCdn[key]
+      }
+    }
 
     // Arizona Bootstrap: the host comes from `AZ_SITE_HOST`, like the Hugo build (see
     // `scripts/create-hugo-config.sh`), so previews get absolute URLs (canonical, sitemap, social) on their own host.
@@ -95,6 +105,24 @@ export function getConfig(): Config {
 
     throw new Error('Failed to load configuration from `config.yml`', { cause: error })
   }
+}
+
+// Arizona Bootstrap: replace the `{{az_*}}` placeholders the same way `scripts/create-hugo-config.sh` does for
+// `hugo_template.yml`: from `AZ_VERSION`, `AZ_SHORT_VERSION` and `AZ_SITE_BASE_URL`, with the versions defaulting to
+// `package.json`.
+function fillPlaceholders(text: string): string {
+  const packageJson = JSON.parse(fs.readFileSync('./package.json', 'utf8')) as {
+    config: { version_short: string }
+    version: string
+  }
+
+  const values: Record<string, string> = {
+    az_short_version: process.env.AZ_SHORT_VERSION || packageJson.config.version_short,
+    az_site_base_url: getBasePath(),
+    az_version: process.env.AZ_VERSION || packageJson.version
+  }
+
+  return text.replace(/{{(az_[a-z_]+)}}/g, (match, name: string) => values[name] ?? match)
 }
 
 // Arizona Bootstrap: the path prefix the site is served under, from `AZ_SITE_BASE_URL`, like the Hugo build. For

@@ -11,9 +11,20 @@ import {
 } from './validation'
 import { capitalizeFirstLetter } from './utils'
 
+// Arizona Bootstrap: a list of named colors, each with an optional text color for contrast (see `theme-colors`).
+const zNamedContrastHexColors = z
+  .object({
+    name: z.string(),
+    hex: zHexColor,
+    contrast_color: z.union([z.literal('black'), z.literal('white')]).optional()
+  })
+  .array()
+
 // An object containing all the data types and their associated schema. The key should match the name of the data file
 // in the `./site/data/` directory.
 const dataDefinitions = {
+  // Arizona Bootstrap: brand colors for borders (`utilities/borders`).
+  'border-colors': zNamedContrastHexColors,
   breakpoints: z
     .object({
       breakpoint: z.string(),
@@ -25,6 +36,23 @@ const dataDefinitions = {
     .array(),
   // Arizona Bootstrap: Arizona's brand colors, not Bootstrap's 13.
   colors: zNamedHexColors(18),
+  // Arizona Bootstrap: accessible text / background color pairs (`getting-started/color-contrast`).
+  contrast: z
+    .object({
+      colorgroup: z.enum(['text', 'bg']),
+      colors: z
+        .object({
+          color: z.string(),
+          contrast: z
+            .object({
+              accessible: z.string()
+            })
+            .array()
+            .optional()
+        })
+        .array()
+    })
+    .array(),
   'core-team': z
     .object({
       name: z.string(),
@@ -69,6 +97,8 @@ const dataDefinitions = {
       })
       .array()
   }),
+  // Arizona Bootstrap: Arizona brand colors that have `bg-*` / `text-*` utilities (several utilities pages).
+  'pnc-colors': zNamedContrastHexColors,
   plugins: z
     .object({
       description: z.string(),

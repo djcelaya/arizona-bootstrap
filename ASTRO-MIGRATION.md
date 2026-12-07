@@ -111,6 +111,18 @@ The Astro site uses Bootstrap v5.3.8's layout from the first commit, so nothing 
 - Static files stay in Hugo's `site/static/docs/5.3/`. A helper maps Bootstrap's `docs/[version]` paths to it, so Hugo needs no mount change.
 - PostCSS config is inline in `astro.config.ts`, so no `site/postcss.config.cjs` can affect Hugo's PostCSS step.
 
+## Step 3: config, data and shortcodes (done)
+
+- **One config source.** `config.yml` uses the same `{{az_version}}`, `{{az_short_version}}` and `{{az_site_base_url}}` placeholders as `hugo_template.yml`, filled in from `package.json` and the environment like `create-hugo-config.sh` does. The `cdn.*_hash` values are read from `hugo_template.yml`, so `npm run release-sri` keeps updating one file. The resolved values match Hugo's generated `hugo.yml` exactly, with or without a base path.
+- **Data:** schemas for Arizona's `pnc-colors`, `border-colors` and `contrast`. All 11 shared data files pass their schemas. `nav-about` isn't used by any Hugo page (the `about` layout has no pages), so it gets no schema and can go with Hugo.
+- **Shortcodes:**
+  - `ourname` → `<OurName />`, or `[[config:title]]` in text.
+  - `docsextraref` and `docsrefazold` → `[[docsref:/assets/...]]`. `docsref` now also works for files, in Markdown images, in HTML elements and in an `<Example>`'s `code`, and gets the base path. A wrong file path fails the build, like a wrong page path.
+  - `scss-docs` `scssroot` and `js-docs` `jsroot` → folded into `file`: `node_modules/bootstrap/...` for Bootstrap's files (the old default), `scss/...` or `site/...` for Arizona's. The file link goes to Bootstrap's repository at the installed version for Bootstrap's files, and to Arizona's for Arizona's.
+  - `example` without StackBlitz was done in step 2. `alert` is unused and not ported. Arizona's callout partials only differ from Bootstrap's to get the base path, which `[[docsref:]]` now handles.
+- **Still Bootstrap placeholders** (for unported pages): `blog`, `x`, `download.dist`, `download.dist_examples`, `cdn.css_rtl*`, and `icons`, which links to Bootstrap Icons until Arizona's icons page is ported.
+- Inline shortcodes that read Arizona data (`colors`, `contrast`, `border` and so on) are rewritten as MDX with their pages, in step 5.
+
 ## Proposed order
 
 1. Scaffold the Astro site from Bootstrap v5.3.8 in the upstream layout above, with Arizona's CSS and JS, building to `_site-astro` next to Hugo's `_site`.

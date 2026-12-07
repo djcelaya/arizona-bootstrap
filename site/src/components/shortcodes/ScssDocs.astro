@@ -1,6 +1,6 @@
 ---
 import fs from 'node:fs'
-import { getConfig } from '@libs/config'
+import { getSourceFileUrl } from '@libs/path'
 import Code from '@shortcodes/Code.astro'
 
 // Prints everything between `// scss-docs-start "name"` and `// scss-docs-end "name"`
@@ -13,6 +13,8 @@ interface Props {
   name: string
   /**
    * File path that contains the content to display relative to the root of the repository.
+   * Arizona Bootstrap: Bootstrap's own files are `node_modules/bootstrap/...` (the Hugo shortcode's default
+   * `scssroot` / `jsroot`), Arizona's are `scss/...` or `site/...`.
    */
   file: string
 }
@@ -58,7 +60,7 @@ try {
   <div slot="pre" class="d-flex align-items-center highlight-toolbar ps-3 pe-2 py-1 border-bottom">
     <a
       class="font-monospace link-secondary link-underline-secondary link-underline-opacity-0 link-underline-opacity-100-hover small"
-      href={`${getConfig().repo}/blob/v${getConfig().current_version}/${file}`.replaceAll('\\', '/')}
+      href={getSourceFileUrl(file)}
     >
       {file}
     </a>

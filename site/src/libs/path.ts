@@ -94,3 +94,26 @@ function sanitizeVersionedDocsPathForValidation(docsPath: string) {
 
   return sanitizedDocsPath
 }
+
+// Arizona Bootstrap: the GitHub URL of a source file shown by `<ScssDocs>` or `<JsDocs>`. Bootstrap's files (under
+// `node_modules/bootstrap/`) link to Bootstrap's repository at the installed version, Arizona's to this one.
+export function getSourceFileUrl(file: string): string {
+  const normalizedFile = file.replaceAll('\\', '/')
+  const bootstrapPrefix = 'node_modules/bootstrap/'
+
+  if (normalizedFile.startsWith(bootstrapPrefix)) {
+    return `https://github.com/twbs/bootstrap/blob/v${getBootstrapVersion()}/${normalizedFile.slice(bootstrapPrefix.length)}`
+  }
+
+  const { current_version, repo } = getConfig()
+
+  return `${repo}/blob/v${current_version}/${normalizedFile}`
+}
+
+function getBootstrapVersion(): string {
+  const packageJson = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), 'node_modules/bootstrap/package.json'), 'utf8')
+  ) as { version: string }
+
+  return packageJson.version
+}

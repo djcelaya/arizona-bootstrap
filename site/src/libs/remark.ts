@@ -10,7 +10,10 @@ import { getVersionedDocsPath } from './path'
 const configRegExp = /\[\[config:(?<name>[\w\.]+)]]/g
 // [[docsref:/foo]]
 // [[docsref:/foo/bar#baz]]
-const docsrefRegExp = /\[\[docsref:(?<path>[\w\.\/#-]+)]]/g
+// Arizona Bootstrap: also used for files (`[[docsref:/assets/brand/logo.svg]]`), replacing the Hugo `docsextraref` and
+// `docsrefazold` shortcodes, which printed a versioned URL for a file instead of a page. `@` is allowed for `@2x`
+// images.
+const docsrefRegExp = /\[\[docsref:(?<path>[\w\.\/#@-]+)]]/g
 
 // A remark plugin to replace config values embedded in markdown (or MDX) files.
 // For example, [[config:foo]] will be replaced with the value of the `foo` key in the `config.yml` file.
@@ -70,19 +73,28 @@ export const remarkBsDocsref: Plugin<[], Root> = function () {
 
     // https://github.com/syntax-tree/mdast#nodes
     // https://github.com/syntax-tree/mdast-util-mdx-jsx#nodes
-    visit(ast, ['definition', 'link', 'mdxJsxTextElement'], (node) => {
-      switch (node.type) {
-        case 'definition':
-        case 'link': {
-          node.url = replaceDocsrefInText(node.url)
-          break
-        }
-        case 'mdxJsxTextElement': {
-          node.attributes = replaceDocsrefInAttributes(node.attributes)
-          break
+    // Arizona Bootstrap: also `image` (Markdown images of docs files) and `mdxJsxFlowElement` (e.g. an `<img>` on its
+    // own line), so `[[docsref:]]` works wherever Hugo's `docsextraref` / `docsrefazold` did. The `code` of an
+    // `<Example>` is a JS expression remark doesn't see; `Example.astro` replaces it there.
+    visit(
+      ast,
+      ['definition', 'image', 'link', 'mdxJsxFlowElement', 'mdxJsxTextElement'],
+      (node) => {
+        switch (node.type) {
+          case 'definition':
+          case 'image':
+          case 'link': {
+            node.url = replaceDocsrefInText(node.url)
+            break
+          }
+          case 'mdxJsxFlowElement':
+          case 'mdxJsxTextElement': {
+            node.attributes = replaceDocsrefInAttributes(node.attributes)
+            break
+          }
         }
       }
-    })
+    )
   }
 }
 
@@ -108,7 +120,7 @@ function replaceConfigInAttributes(attributes: (MdxJsxAttribute | MdxJsxExpressi
   })
 }
 
-function replaceDocsrefInText(text: string) {
+export function replaceDocsrefInText(text: string) {
   return text.replace(docsrefRegExp, (_match, path) => {
     return getVersionedDocsPath(path)
   })

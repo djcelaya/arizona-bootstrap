@@ -1,0 +1,9 @@
+---
+/*
+ * Arizona Bootstrap: prints the project name (`title` in `config.yml`), like the Hugo `ourname` shortcode.
+ * In Markdown text, `[[config:title]]` does the same.
+ */
+import { getConfig } from '@libs/config'
+---
+
+{getConfig().title}
