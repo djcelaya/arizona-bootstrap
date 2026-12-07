@@ -76,7 +76,7 @@ Inline shortcodes (`{{< name.inline >}}` Go templates) appear in 27 pages. Boots
 ## Configuration and build
 
 - **Config:** Hugo's config is generated from `hugo_template.yml` by `scripts/create-hugo-config.sh`. Bootstrap's Astro site reads `config.yml` through a Zod schema in `libs/config.ts`, so Arizona's values (CDN URLs and hashes, `repo`, `azdigital`, color mode settings and so on) need moving and the schema extending. Algolia keys are required by Bootstrap's schema, but Arizona has none.
-- **Search:** docs search doesn't work today. The navbar shows a DocSearch box, but there are no Algolia keys behind it. For the port, make `algolia` optional in the config schema and hide the search box when it's missing, so Astro matches today's behavior without a broken box. Then add working search with **Pagefind** as its own step after parity (step 8 below).
+- **Search:** docs search doesn't work in the Hugo docs. The navbar shows a DocSearch box, but there are no Algolia keys behind it. For the port, make `algolia` optional in the config schema and hide the search box when it's missing, so Astro matches today's behavior without a broken box. Then add working search with **Pagefind** as its own step after parity (step 8 below, done).
   - Pagefind is what Bootstrap's own `main` (Bootstrap 6) uses. It builds a static search index during the docs build, with no outside service or keys, so every branch preview gets its own search.
   - Bootstrap 6's setup to copy: the `pagefind` and `@pagefind/component-ui` packages, `pagefind --site _site` after `astro build`, a `pagefind.yml` that keeps `$`, `-`, `<`, `>`, `:` and `.` searchable (for Sass variables, CSS variables and tags), `data-pagefind-body` on the docs content wrapper, a navbar search component, about 14 lines of SCSS, and a step that copies the index into `public/` for `astro dev`.
   - The search box must load the index from under the base path (`<base>/pagefind/`), not the site root.
@@ -205,6 +205,16 @@ The Astro site uses Bootstrap v5.3.8's layout from the first commit, so nothing 
 - **Decided: keep upstream's heading anchors and quote style.** Astro keeps the `#` link on each heading, as upstream Bootstrap does, and prints quotes as written (`smartypants` stays off). These two differences from Hugo are expected from now on, not gaps to close.
 - **Small fix to the existing comment:** a changed home page was linked as `<preview>//`; both comparisons now link it as `<preview>/`.
 - **Checks:** CI ran both comparisons on the PR (both pass), the Astro preview and the `vr-astro` report are live on GitHub Pages, and a spot check of the preview's links resolves under the `/astro` base.
+
+## Step 8: search with Pagefind (done, in its own PR)
+
+- **Stacked PR:** djcelaya/arizona-bootstrap#18, on top of the migration branch, so search can be reviewed and proposed upstream on its own.
+- **Index:** `npm run astro-build` runs `pagefind --site _site-astro` after `astro build`. Only the docs content (`data-pagefind-body` on `.bd-content`) is indexed: 113 pages. Examples have no docs body and aren't indexed. `pagefind.yml`, from Bootstrap's `main`, keeps `$&-_<>:.` so Sass variables, CSS variables and tags are searchable.
+- **UI:** `src/components/header/Search.astro`, in the navbar where Bootstrap 5.3 had its DocSearch box. It uses Pagefind's own modal components (`@pagefind/component-ui`), with the bundle path set under the base path, and `_search.scss` maps Pagefind's `--pf-*` properties to the docs' colors.
+  - Bootstrap's `main` has since moved its search UI into its shared `@twbs/bui` package, built from Bootstrap 6 components (its dialog). That doesn't fit Bootstrap 5.3, so this uses Pagefind's modal instead. The index setup is the same as upstream's.
+- **`astro dev`:** copies the index from the last build into `site/public/pagefind/` (dev only; a build makes its own afterwards).
+- **Config:** the `algolia` key is removed from the schema.
+- **Checks:** searches for a page name, a Sass variable, a CSS variable and an Arizona utility class all find the right pages under a base path; Cmd/Ctrl+K and Escape work; console is clean; lint passes.
 
 ## Proposed order
 
