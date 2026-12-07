@@ -76,7 +76,11 @@ Inline shortcodes (`{{< name.inline >}}` Go templates) appear in 27 pages. Boots
 ## Configuration and build
 
 - **Config:** Hugo's config is generated from `hugo_template.yml` by `scripts/create-hugo-config.sh`. Bootstrap's Astro site reads `config.yml` through a Zod schema in `libs/config.ts`, so Arizona's values (CDN URLs and hashes, `repo`, `azdigital`, color mode settings and so on) need moving and the schema extending. Algolia keys are required by Bootstrap's schema, but Arizona has none.
-- **Search:** docs search doesn't work today. The navbar shows a DocSearch box, but there are no Algolia keys behind it. For the port, make `algolia` optional in the config schema and hide the search box when it's missing, so Astro matches today's behavior without a broken box. Working search is a separate follow-up. Bootstrap's own `main` (Bootstrap 6) uses Pagefind, which builds a static search index at build time with no outside service, so it would also work on previews.
+- **Search:** docs search doesn't work today. The navbar shows a DocSearch box, but there are no Algolia keys behind it. For the port, make `algolia` optional in the config schema and hide the search box when it's missing, so Astro matches today's behavior without a broken box. Then add working search with **Pagefind** as its own step after parity (step 8 below).
+  - Pagefind is what Bootstrap's own `main` (Bootstrap 6) uses. It builds a static search index during the docs build, with no outside service or keys, so every branch preview gets its own search.
+  - Bootstrap 6's setup to copy: the `pagefind` and `@pagefind/component-ui` packages, `pagefind --site _site` after `astro build`, a `pagefind.yml` that keeps `$`, `-`, `<`, `>`, `:` and `.` searchable (for Sass variables, CSS variables and tags), `data-pagefind-body` on the docs content wrapper, a navbar search component, about 14 lines of SCSS, and a step that copies the index into `public/` for `astro dev`.
+  - The search box must load the index from under the base path (`<base>/pagefind/`), not the site root.
+  - Keep it a separate stacked PR: the navbar change alters every page's screenshot, and search can be proposed upstream on its own, apart from the migration.
 - **Base path (the biggest structural gap).** Arizona serves the docs under a path prefix (`AZ_SITE_BASE_URL`, for example `/arizona-bootstrap/<branch>` for fork previews), and Hugo applies it through `relURL`. Bootstrap's Astro site assumes it's hosted at the root: `getVersionedDocsPath()` returns `/docs/<version>/...`, and `astro.config.ts` sets `site` but not `base`. Supporting a prefix means setting Astro's `base` and making every generated link respect it. Prove this early, because the fork preview can't switch to Astro without it.
 - **Hugo-specific tooling** that will need an Astro path:
   - `package.json` `docs-*` scripts, and `npm test`
@@ -94,6 +98,7 @@ Inline shortcodes (`{{< name.inline >}}` Go templates) appear in 27 pages. Boots
 5. Content: take the 32 unchanged pages (mostly `layout/`, `utilities/` and `helpers/`) from v5.3.8, then port the modified and Arizona-only pages section by section, from the smallest diffs to the biggest.
 6. Examples, starting with `navbar-az` to confirm nested sub-pages work.
 7. Add an Astro build to the fork preview, then a Hugo-vs-Astro visual regression mode, and close the parity gaps.
+8. Search with Pagefind, in its own PR (see "Search" above).
 
 ## Open questions
 
