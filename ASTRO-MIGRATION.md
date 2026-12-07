@@ -89,9 +89,21 @@ Inline shortcodes (`{{< name.inline >}}` Go templates) appear in 27 pages. Boots
   - Upstream-only, untouched in this track: `scripts/build-review-site.sh`, `serve-review-site.sh`, `expose-review-site.sh`, `lint.sh` and `vr-url-test.sh`, and the `version` script used by releases
 - **Visual regression:** while Astro builds to a separate folder, the check keeps comparing Hugo against Hugo. For the parity check, `fork-vr.sh` would need a mode that compares this branch's Hugo build with its Astro build. Both run offline with fallback fonts, so layout and CSS differences show up and font loading doesn't.
 
+## Layout decision: match upstream Bootstrap
+
+The Astro site uses Bootstrap v5.3.8's layout from the first commit, so nothing needs moving when Hugo is removed:
+
+- `site/astro.config.ts`, `site/src/` (components, layouts, pages, libs, content as `.mdx`), `site/data/`, `site/static/docs/[version]/`, and `config.yml` at the repo root.
+- **During the side-by-side period these can share `site/` with Hugo**, because the two use mostly different folders. Hugo uses `site/content`, `site/layouts`, `site/assets` and `site/static/docs/5.3`; Astro uses `site/src`, `site/astro.config.ts` and `site/static/docs/[version]`.
+- **Shared:** `site/data/` YAML is read by both. Astro's schemas must accept what Hugo needs, and vice versa.
+- **To handle in step 1:**
+  - Bootstrap's `astro-build` copies `site/dist` to `_site`, which is Hugo's output folder. Write Astro's output to `_site-astro` instead until the switch.
+  - Hugo mounts all of `site/static`, so it would also publish the Astro `[version]` folder. Exclude it in the Hugo mount, or keep a single copy of the images that both read.
+- If sharing `site/` turns out messier than expected, fall back to a temporary `site-astro/` folder and move it in at the end.
+
 ## Proposed order
 
-1. Scaffold `site-astro/` (or similar) from Bootstrap v5.3.8's `site/`, with Arizona's CSS and JS, building to its own output folder next to Hugo's `_site`.
+1. Scaffold the Astro site from Bootstrap v5.3.8 in the upstream layout above, with Arizona's CSS and JS, building to `_site-astro` next to Hugo's `_site`.
 2. Solve the base path: build with `/arizona-bootstrap/<branch>` and check that the links work.
 3. Port config, data files and the shortcode changes (`docsextraref`, `docsrefazold`, `ourname`, dropping StackBlitz).
 4. Port the layouts and partials (navbar, sidebar, home, about).
@@ -102,5 +114,4 @@ Inline shortcodes (`{{< name.inline >}}` Go templates) appear in 27 pages. Boots
 
 ## Open questions
 
-- Should the Astro site replace `site/` in place at the end, or live in its own folder for good? Replacing in place is closer to how upstream Bootstrap works, but makes the side-by-side period harder.
 - The RTL examples load `arizona-bootstrap.rtl.min.css`, which the build doesn't produce. Port them as they are, or drop them?
