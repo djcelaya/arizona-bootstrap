@@ -27,7 +27,15 @@ changed pages with a link to a report of before, after and diff images at
 `https://djcelaya.github.io/arizona-bootstrap/vr-reports/<branch>/`.
 
 The check passes whenever the comparison ran; it fails only if something
-broke. PRs that can't change the docs' appearance skip it.
+broke. A PR skips it only when every file it changes is on a short list of
+files that can't affect the docs' appearance (Markdown outside `site/`, other
+workflows, lint settings and the like); any other file runs the comparison.
+
+To rerun the check for a PR (for example when GitHub failed to start the
+automatic run), open the Actions tab, choose **Visual regression**, then **Run
+workflow** on the PR's branch. It compares exactly as the automatic run does and
+updates the PR's required check and comment; no extra commit or reopening is
+needed. A run that finished can also be rerun from its own page.
 
 Run the same comparison locally (needs Playwright's Chromium:
 `npx playwright install chromium`):

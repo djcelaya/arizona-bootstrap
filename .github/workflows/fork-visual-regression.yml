@@ -19,7 +19,14 @@
 # stacked PR is compared with the branch it merges into, not with main. It
 # reruns when the PR is pushed to, reopened, or retargeted to another base.
 #
-# PRs that can't change anything visual skip the comparison and say so.
+# To rerun it by hand (e.g. when GitHub failed to start the automatic run, or
+# a run broke for reasons unrelated to the PR), use "Run workflow" on the
+# Actions tab and pick the PR's branch. The run finds the branch's open PR,
+# compares exactly as the automatic run does, and reports the same required
+# check on the PR's latest commit. No extra commit or reopening needed.
+#
+# A PR skips the comparison, and says so, only when every file it changes is
+# on a short list of files that can't affect the docs (see the scope step).
 #
 # Every job is skipped outside forks, so this never runs in az-digital.
 name: Visual regression
@@ -28,12 +35,14 @@ on:
     # edited: rerun when the PR's base branch is changed (e.g. retargeting a
     # stacked PR); edits to the title or description are ignored below.
     types: [opened, synchronize, reopened, edited]
+  # Manual rerun for a PR: run it on the PR's branch (see above).
+  workflow_dispatch:
 
-# A newer push (or base change) on the same PR makes an older comparison
-# pointless. Title and description edits get a group of their own, so they
-# can't cancel a real comparison that is still running.
+# A newer push (or base change, or manual rerun) on the same PR's branch makes
+# an older comparison pointless. Title and description edits get a group of
+# their own, so they can't cancel a real comparison that is still running.
 concurrency:
-  group: fork-visual-regression-${{ github.event.pull_request.number }}${{ (github.event.action == 'edited' && !github.event.changes.base) && format('-ignored-{0}', github.run_id) || '' }}
+  group: fork-visual-regression-${{ github.head_ref || github.ref_name }}${{ (github.event.action == 'edited' && !github.event.changes.base) && format('-ignored-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -48,23 +57,74 @@ jobs:
     name: Compare docs screenshots with base
     # Only PRs from branches in this repository: the job publishes to
     # gh-pages and comments, which other forks' PRs can't be trusted to do.
+    # Manual runs need write access to start, so they're trusted.
     if: >-
       github.event.repository.fork
-      && github.event.pull_request.head.repo.full_name == github.repository
-      && (github.event.action != 'edited' || github.event.changes.base)
+      && (github.event_name == 'workflow_dispatch'
+        || (github.event.pull_request.head.repo.full_name == github.repository
+          && (github.event.action != 'edited' || github.event.changes.base)))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: write
       pull-requests: write
-    env:
-      BASE_SHA: ${{ github.event.pull_request.base.sha }}
-      HEAD_REF: ${{ github.event.pull_request.head.ref }}
     steps:
+      # Sets PR_NUMBER, HEAD_REF, PR_HEAD_SHA and BASE_SHA for the steps below.
+      # A pull_request event carries them. A manual run looks up the open PR
+      # from the branch it was started on, and uses GitHub's test merge of it,
+      # the same commit a pull_request run checks out, with that merge's first
+      # parent as the base.
+      - name: Find the pull request
+        id: pr
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            let pr = context.payload.pull_request;
+            let base = pr?.base.sha;
+            if (!pr) {
+              const branch = context.ref.replace(/^refs\/heads\//, '');
+              const { data: open } = await github.rest.pulls.list({
+                ...context.repo,
+                state: 'open',
+                head: `${context.repo.owner}:${branch}`,
+              });
+              if (open.length !== 1) {
+                core.setFailed(open.length
+                  ? `Branch ${branch} has ${open.length} open pull requests (${open.map((p) => `#${p.number}`).join(', ')}); can't tell which to compare.`
+                  : `Branch ${branch} has no open pull request. Run this workflow on the branch of the PR to check.`);
+                return;
+              }
+              // pulls.get, not the list entry: it carries the test merge commit,
+              // and asking for it makes GitHub bring that merge up to date.
+              ({ data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: open[0].number }));
+              for (let i = 0; i < 5 && pr.mergeable === null; i++) {
+                await new Promise((r) => setTimeout(r, 3000));
+                ({ data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: pr.number }));
+              }
+              if (pr.head.sha !== context.sha) {
+                core.setFailed(`#${pr.number} moved on to ${pr.head.sha.slice(0, 7)} since this run started; its own run covers it.`);
+                return;
+              }
+              if (!pr.mergeable || !pr.merge_commit_sha) {
+                core.setFailed(`#${pr.number} doesn't merge cleanly into ${pr.base.ref}, so there is nothing to compare. Resolve the conflicts first.`);
+                return;
+              }
+              const { data: merge } = await github.rest.git.getCommit({ ...context.repo, commit_sha: pr.merge_commit_sha });
+              base = merge.parents[0].sha;
+              core.setOutput('checkout', pr.merge_commit_sha);
+              core.info(`Comparing #${pr.number} (${pr.head.ref}) with ${pr.base.ref} at ${base.slice(0, 7)}.`);
+            }
+            core.exportVariable('PR_NUMBER', String(pr.number));
+            core.exportVariable('HEAD_REF', pr.head.ref);
+            core.exportVariable('PR_HEAD_SHA', pr.head.sha);
+            core.exportVariable('BASE_SHA', base);
       # The default checkout for pull_request is the PR merged into its base,
-      # so comparing it with the base shows exactly what the PR changes.
+      # so comparing it with the base shows exactly what the PR changes. A
+      # manual run checks out the same kind of merge, found above.
       - name: Checkout repository to workspace
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.pr.outputs.checkout }}
       - name: Fetch the base commit
         run: git fetch -q --depth=1 origin "$BASE_SHA"
       - name: Decide whether the PR can change anything visual
@@ -74,12 +134,35 @@ jobs:
           echo "slug=${slug}" >> "$GITHUB_OUTPUT"
           changed=$(git diff --name-only "$BASE_SHA" HEAD)
           printf 'Files changed by this PR:\n%s\n' "$changed"
-          # Anything that feeds the CSS, JS or docs build.
-          if printf '%s\n' "$changed" | grep -qE '^(scss|js|site|build|dist)/|^(package\.json|package-lock\.json|hugo_template\.yml)$|^scripts/create-hugo-config\.sh$|^fork-vr/|^playwright\.fork-vr\.config\.ts$|^scripts/fork-vr|^\.github/workflows/fork-visual-regression\.yml$'; then
-            echo "visual=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "visual=false" >> "$GITHUB_OUTPUT"
-            echo "No file that affects the docs' appearance changed; skipping the comparison."
+          # Deny by default: these files can't change how the docs look, and
+          # anything else runs the comparison, including any file added later
+          # that nobody listed here. Keep this list short and certain.
+          non_visual() {
+            case "$1" in
+              .github/workflows/fork-visual-regression.yml) return 1 ;;
+              .github/*) return 0 ;;
+              site/*) return 1 ;;
+              *.md | LICENSE) return 0 ;;
+              .eslintignore | .eslintrc.json | .stylelintignore | .stylelintrc.json) return 0 ;;
+              .gitattributes | .gitignore) return 0 ;;
+              Dockerfile | linkinator.config.json) return 0 ;;
+              # Upstream's own visual regression setup (fork-vr/ uses only tests/utils/).
+              playwright.config.ts | tests/global-setup.ts | tests/visual-regression.spec.ts) return 0 ;;
+              scripts/build-container.sh | scripts/create-release.sh | scripts/expose-review-site.sh) return 0 ;;
+              scripts/lint.sh | scripts/serve-review-site.sh | scripts/vr-url-test.sh) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+          visual=false
+          while IFS= read -r file; do
+            if [ -n "$file" ] && ! non_visual "$file"; then
+              echo "Can affect the docs' appearance: ${file}"
+              visual=true
+            fi
+          done <<< "$changed"
+          echo "visual=${visual}" >> "$GITHUB_OUTPUT"
+          if [ "$visual" = false ]; then
+            echo "Every changed file is on the non-visual list; skipping the comparison."
           fi
       - name: Set up Node.js
         if: steps.scope.outputs.visual == 'true'
@@ -139,8 +222,11 @@ jobs:
           script: |
             const fs = require('fs');
             const marker = '<!-- fork-visual-regression -->';
-            const pr = context.payload.pull_request;
-            const sha = pr.head.sha.slice(0, 7);
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo,
+              pull_number: Number(process.env.PR_NUMBER),
+            });
+            const sha = process.env.PR_HEAD_SHA.slice(0, 7);
             const base = pr.base.ref;
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const preview = `${process.env.AZ_PAGES_HOST}/${process.env.AZ_PAGES_REPO}/${process.env.SLUG}`;
@@ -179,14 +265,14 @@ jobs:
 
             const comments = await github.paginate(github.rest.issues.listComments, {
               ...context.repo,
-              issue_number: context.issue.number,
+              issue_number: pr.number,
               per_page: 100,
             });
             const existing = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(marker));
             if (existing) {
               await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
             } else {
-              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+              await github.rest.issues.createComment({ ...context.repo, issue_number: pr.number, body });
             }
       - name: Fail if the comparison broke
         if: steps.scope.outputs.visual == 'true' && steps.vr.outputs.status != '0'
