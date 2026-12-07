@@ -202,6 +202,7 @@ The Astro site uses Bootstrap v5.3.8's layout from the first commit, so nothing 
   - Heading anchor links: Astro adds a `#` link to every heading, as upstream does; Arizona's Hugo build has none. Long headings wrap to two lines because of it.
   - Quote style: Hugo turns straight quotes in Markdown into curly ones; Astro (like upstream) prints them as written. Turning on Astro's `smartypants` would also curl the quotes upstream already writes by hand in its examples, so it stays off.
   - Pages that only one side has: the dropped RTL examples and `/docs` (removed), `/docs/versions` (new).
+- **Decided: keep upstream's heading anchors and quote style.** Astro keeps the `#` link on each heading, as upstream Bootstrap does, and prints quotes as written (`smartypants` stays off). These two differences from Hugo are expected from now on, not gaps to close.
 - **Small fix to the existing comment:** a changed home page was linked as `<preview>//`; both comparisons now link it as `<preview>/`.
 - **Checks:** CI ran both comparisons on the PR (both pass), the Astro preview and the `vr-astro` report are live on GitHub Pages, and a spot check of the preview's links resolves under the `/astro` base.
 
