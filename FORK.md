@@ -17,6 +17,31 @@ GitHub Pages instead:
 The upstream review site, CDN deploy and release workflows are disabled in this
 fork's Actions settings.
 
+## Visual regression
+
+Every pull request gets a visual regression check
+(`.github/workflows/fork-visual-regression.yml`). It builds the docs from the
+PR's base and from the PR, serves both on the runner, and compares screenshots
+of every page. The result is one PR comment: "no visual changes", or the
+changed pages with a link to a report of before, after and diff images at
+`https://djcelaya.github.io/arizona-bootstrap/vr-reports/<branch>/`.
+
+The check passes whenever the comparison ran; it fails only if something
+broke. PRs that can't change the docs' appearance skip it.
+
+Run the same comparison locally (needs Playwright's Chromium:
+`npx playwright install chromium`):
+
+```bash
+scripts/fork-vr.sh --base origin/main
+scripts/fork-vr.sh --base origin/main --grep components/buttons   # some pages only
+```
+
+Results go to `.vr-baselines/` (open `.vr-baselines/report/index.html`). The
+run rebuilds `dist/` in your checkout; `git checkout -- dist` undoes that.
+
+The upstream visual regression workflow is left as is and only runs by hand.
+
 ## Working in the fork
 
 - Every PR closes an issue in this fork, created first.
