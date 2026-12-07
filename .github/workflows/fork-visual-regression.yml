@@ -20,10 +20,14 @@
 # reruns when the PR is pushed to, reopened, or retargeted to another base.
 #
 # To rerun it by hand (e.g. when GitHub failed to start the automatic run, or
-# a run broke for reasons unrelated to the PR), use "Run workflow" on the
-# Actions tab and pick the PR's branch. The run finds the branch's open PR,
-# compares exactly as the automatic run does, and reports the same required
-# check on the PR's latest commit. No extra commit or reopening needed.
+# a run broke for reasons unrelated to the PR), add the label "rerun visual
+# regression" to the PR. That runs a full comparison and removes the label
+# when done. No extra commit or reopening needed.
+#
+# Why a label: the required check follows the newest check suite started by
+# a pull_request event. A run started from the Actions tab doesn't count
+# toward it (tested on #17), and "Re-run" stays inside the older run it
+# repeats. Adding a label is a pull_request event, so its run counts.
 #
 # A PR skips the comparison, and says so, only when every file it changes is
 # on a short list of files that can't affect the docs (see the scope step).
@@ -33,18 +37,17 @@ name: Visual regression
 on:
   pull_request:
     # edited: rerun when the PR's base branch is changed (e.g. retargeting a
-    # stacked PR). Title and description edits only carry the last result
-    # forward (see "Carry the last result forward" below).
-    types: [opened, synchronize, reopened, edited]
-  # Manual rerun for a PR: run it on the PR's branch (see above).
-  workflow_dispatch:
+    # stacked PR). labeled: rerun when "rerun visual regression" is added.
+    # Title and description edits and other label changes only carry the last
+    # result forward (see "Carry the last result forward" below).
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 
-# A newer push (or base change, or manual rerun) on the same PR's branch makes
-# an older comparison pointless. Title and description edits get a group of
-# their own, so they can't cancel a real comparison that is still running
-# (they wait for it instead).
+# A newer push (or base change, or rerun label) on the same PR makes an older
+# comparison pointless. Edits and other label changes get a group of their
+# own, so they can't cancel a real comparison that is still running (they
+# wait for it instead).
 concurrency:
-  group: fork-visual-regression-${{ github.head_ref || github.ref_name }}${{ (github.event.action == 'edited' && !github.event.changes.base) && format('-ignored-{0}', github.run_id) || '' }}
+  group: fork-visual-regression-${{ github.event.pull_request.number }}${{ ((github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'unlabeled' || (github.event.action == 'labeled' && github.event.label.name != 'rerun visual regression')) && format('-ignored-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -57,11 +60,12 @@ env:
 jobs:
   compare:
     name: Compare docs screenshots with base
-    # This job is required to merge, and GitHub counts a skipped job as
-    # passing: if any run of it on a PR's head commit passed or was skipped,
-    # the requirement is met, and later failures don't take that back. So in
-    # a fork it is never skipped at job level; every "don't compare" decision
-    # is a step that ends the job with an honest pass or failure.
+    # This job is required to merge. GitHub counts a skipped job as passing,
+    # and the newest pull_request run decides the required check, so a title
+    # edit that skipped this job made a PR mergeable even after its comparison
+    # failed (#15). So in a fork it is never skipped at job level; every
+    # "don't compare" decision is a step that ends the job with an honest
+    # pass or failure.
     if: github.event.repository.fork
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -70,11 +74,15 @@ jobs:
       checks: read
       contents: write
       pull-requests: write
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
       # The job publishes to gh-pages and comments, which a PR from another
       # repository can't be trusted to do. Fail rather than skip, so such a PR
-      # isn't mergeable on a check that never looked at it. Manual runs need
-      # write access to start, so they're trusted.
+      # isn't mergeable on a check that never looked at it.
       - name: Refuse pull requests from other repositories
         if: >-
           github.event_name == 'pull_request'
@@ -82,65 +90,17 @@ jobs:
         run: |
           echo "::error::Not compared: this PR comes from another repository, and the comparison only runs for branches in this one. Check it by hand."
           exit 1
-      # Sets PR_NUMBER, HEAD_REF, PR_HEAD_SHA and BASE_SHA for the steps below.
-      # A pull_request event carries them. A manual run looks up the open PR
-      # from the branch it was started on, and uses GitHub's test merge of it,
-      # the same commit a pull_request run checks out, with that merge's first
-      # parent as the base.
-      - name: Find the pull request
-        id: pr
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            let pr = context.payload.pull_request;
-            let base = pr?.base.sha;
-            if (!pr) {
-              const branch = context.ref.replace(/^refs\/heads\//, '');
-              const { data: open } = await github.rest.pulls.list({
-                ...context.repo,
-                state: 'open',
-                head: `${context.repo.owner}:${branch}`,
-              });
-              if (open.length !== 1) {
-                core.setFailed(open.length
-                  ? `Branch ${branch} has ${open.length} open pull requests (${open.map((p) => `#${p.number}`).join(', ')}); can't tell which to compare.`
-                  : `Branch ${branch} has no open pull request. Run this workflow on the branch of the PR to check.`);
-                return;
-              }
-              // pulls.get, not the list entry: it carries the test merge commit,
-              // and asking for it makes GitHub bring that merge up to date.
-              ({ data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: open[0].number }));
-              for (let i = 0; i < 5 && pr.mergeable === null; i++) {
-                await new Promise((r) => setTimeout(r, 3000));
-                ({ data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: pr.number }));
-              }
-              if (pr.head.sha !== context.sha) {
-                core.setFailed(`#${pr.number} moved on to ${pr.head.sha.slice(0, 7)} since this run started; its own run covers it.`);
-                return;
-              }
-              if (!pr.mergeable || !pr.merge_commit_sha) {
-                core.setFailed(`#${pr.number} doesn't merge cleanly into ${pr.base.ref}, so there is nothing to compare. Resolve the conflicts first.`);
-                return;
-              }
-              const { data: merge } = await github.rest.git.getCommit({ ...context.repo, commit_sha: pr.merge_commit_sha });
-              base = merge.parents[0].sha;
-              core.setOutput('checkout', pr.merge_commit_sha);
-              core.info(`Comparing #${pr.number} (${pr.head.ref}) with ${pr.base.ref} at ${base.slice(0, 7)}.`);
-            }
-            core.exportVariable('PR_NUMBER', String(pr.number));
-            core.exportVariable('HEAD_REF', pr.head.ref);
-            core.exportVariable('PR_HEAD_SHA', pr.head.sha);
-            core.exportVariable('BASE_SHA', base);
-      # A title or description edit changes nothing to compare, but it still
-      # starts this job (a trigger can't tell those edits from a base change).
+      # A title or description edit, or a label change other than the rerun
+      # label, changes nothing to compare, but it still starts this job (a
+      # trigger can't tell them apart from a base change or the rerun label),
+      # and its run becomes the newest one, which decides the required check.
       # Instead of comparing again, end with what the comparisons already on
       # the PR's head commit say: pass only if one of them passed, waiting for
-      # any that are still running. Never pass early: a pass can't be taken
-      # back. Only runs started before this one count, so two quick edits
-      # can't wait on each other.
-      - name: Carry the last result forward (title or description edit)
+      # any that are still running. Never pass early. Only runs started before
+      # this one count, so two quick edits can't wait on each other.
+      - name: Carry the last result forward (edit or label change)
         id: edit
-        if: github.event.action == 'edited' && !github.event.changes.base
+        if: (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'unlabeled' || (github.event.action == 'labeled' && github.event.label.name != 'rerun visual regression')
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -182,21 +142,18 @@ jobs:
               return;
             }
             if (runs.some((c) => c.status !== 'completed')) {
-              core.setFailed(`The comparison of ${short} was still running after 40 minutes. Rerun this job once it has finished.`);
+              core.setFailed(`The comparison of ${short} was still running after 40 minutes. Add the "rerun visual regression" label once it has finished.`);
             } else if (runs.length) {
               const last = runs.reduce((a, b) => (a.id > b.id ? a : b));
-              core.setFailed(`No comparison of ${short} has passed (the latest ended "${last.conclusion}": ${last.html_url}). Fix the PR and push, or rerun the comparison.`);
+              core.setFailed(`No comparison of ${short} has passed (the latest ended "${last.conclusion}": ${last.html_url}). Fix the PR and push, or add the "rerun visual regression" label to compare again.`);
             } else {
-              core.setFailed(`${short} hasn't been compared yet. Push to the PR, or run this workflow on its branch from the Actions tab.`);
+              core.setFailed(`${short} hasn't been compared yet. Add the "rerun visual regression" label to the PR to compare it.`);
             }
       # The default checkout for pull_request is the PR merged into its base,
-      # so comparing it with the base shows exactly what the PR changes. A
-      # manual run checks out the same kind of merge, found above.
+      # so comparing it with the base shows exactly what the PR changes.
       - name: Checkout repository to workspace
         if: steps.edit.outcome == 'skipped'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ steps.pr.outputs.checkout }}
       - name: Fetch the base commit
         if: steps.edit.outcome == 'skipped'
         run: git fetch -q --depth=1 origin "$BASE_SHA"
@@ -353,3 +310,20 @@ jobs:
         run: |
           echo "::error::The visual regression run broke (exit status ${{ steps.vr.outputs.status }}). See the errors above and in the PR comment."
           exit 1
+      # Take the rerun label off again, ready for next time. Changes made with
+      # the workflow's own token don't start workflows, so this doesn't
+      # trigger another run.
+      - name: Remove the rerun label
+        if: always() && github.event.action == 'labeled' && github.event.label.name == 'rerun visual regression'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            try {
+              await github.rest.issues.removeLabel({
+                ...context.repo,
+                issue_number: Number(process.env.PR_NUMBER),
+                name: 'rerun visual regression',
+              });
+            } catch (e) {
+              if (e.status !== 404) throw e;
+            }
