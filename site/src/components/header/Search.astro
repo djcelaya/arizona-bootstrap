@@ -1,0 +1,18 @@
+---
+import { getSitePath } from '@libs/path'
+
+// Arizona Bootstrap: docs search with Pagefind (https://pagefind.app/), which Bootstrap's own `main` uses too. The
+// index is built from the docs pages by `npm run astro-build` (`pagefind --site _site-astro`), so every build, branch
+// previews included, searches its own pages with no outside service. It lives under the base path, so the bundle
+// path is set here rather than left to Pagefind's `/pagefind/` default.
+const bundlePath = getSitePath('/pagefind/')
+---
+
+<pagefind-config bundle-path={bundlePath}></pagefind-config>
+<pagefind-modal-trigger class="bd-search" placeholder="Search docs"></pagefind-modal-trigger>
+<pagefind-modal></pagefind-modal>
+
+<script>
+  import '@pagefind/component-ui'
+  import '@pagefind/component-ui/css'
+</script>

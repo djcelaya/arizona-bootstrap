@@ -46,7 +46,13 @@ export function bootstrap(): AstroIntegration[] {
     {
       name: 'bootstrap-integration',
       hooks: {
-        'astro:config:setup': ({ addWatchFile, updateConfig }) => {
+        'astro:config:setup': ({ addWatchFile, command, updateConfig }) => {
+          // Arizona Bootstrap: dev only. In a build, the index is made afterwards (`npm run astro-build`), and copying
+          // the previous one would leave its stale files in the output.
+          if (command === 'dev') {
+            pagefindIndexForDev = true
+          }
+
           // Reload the config when the integration is modified.
           addWatchFile(path.join(getDocsFsPath(), 'src/libs/astro.ts'))
 
@@ -78,6 +84,9 @@ export function bootstrap(): AstroIntegration[] {
           copyBootstrap()
           copyStatic()
           aliasStatic()
+          if (pagefindIndexForDev) {
+            copyPagefindIndex()
+          }
         },
         'astro:build:done': ({ dir }) => {
           validateVersionedDocsPaths(dir)
@@ -146,6 +155,24 @@ function cleanPublicDirectory() {
 function copyBootstrap() {
   const source = path.join(process.cwd(), 'dist')
   const destination = path.join(getDocsPublicFsPath(), 'docs', getConfig().docs_version, 'dist')
+
+  fs.mkdirSync(destination, { recursive: true })
+  fs.cpSync(source, destination, { recursive: true })
+}
+
+// Arizona Bootstrap: copy the Pagefind search index from the last `npm run astro-build` (`_site-astro/pagefind/`) into
+// `site/public/pagefind/`, so `astro dev` can serve it, like Bootstrap's own `main` does. Without a previous build,
+// there's nothing to copy and search in dev has no results.
+let pagefindIndexForDev = false
+
+function copyPagefindIndex() {
+  const source = path.join(process.cwd(), '_site-astro', 'pagefind')
+
+  if (!fs.existsSync(source)) {
+    return
+  }
+
+  const destination = path.join(getDocsPublicFsPath(), 'pagefind')
 
   fs.mkdirSync(destination, { recursive: true })
   fs.cpSync(source, destination, { recursive: true })

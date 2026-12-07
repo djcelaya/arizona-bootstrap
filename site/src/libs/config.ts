@@ -5,15 +5,9 @@ import { zPrefixedVersionSemver, zVersionMajorMinor, zVersionSemver } from './va
 
 // The config schema used to validate the config file content and ensure all values required by the site are valid.
 // Arizona Bootstrap: Bootstrap-only keys (`analytics`, `blog`, `opencollective`, `swag`, `x`, the RTL CDN files) are
-// removed, `algolia` is optional (Arizona has no keys, so search is hidden), and Arizona's own keys are added.
+// removed, `algolia` too (search uses Pagefind, see `src/components/header/Search.astro`), and Arizona's own keys are
+// added.
 const configSchema = z.object({
-  algolia: z
-    .object({
-      api_key: z.string(),
-      app_id: z.string(),
-      index_name: z.string()
-    })
-    .optional(),
   anchors: z.object({
     min: z.number(),
     max: z.number()
