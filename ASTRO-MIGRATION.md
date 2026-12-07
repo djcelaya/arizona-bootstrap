@@ -1,0 +1,101 @@
+# Hugo → Astro docs migration: inventory
+
+Working notes for the `experiment/astro-docs` track ([#9](https://github.com/djcelaya/arizona-bootstrap/issues/9)). This is experiment scaffolding, not something to promote upstream as-is.
+
+## Starting point
+
+- **Arizona's Hugo docs are a customized copy of Bootstrap's Hugo docs from v5.3.4/v5.3.5.** Those two releases match the most Arizona files exactly (128 identical files, compared with 108 for v5.3.3).
+- **Bootstrap moved its docs to Astro in v5.3.6.** v5.3.5 is the last Hugo release, and v5.3.8 (the version Arizona depends on, `bootstrap: ^5.3.8`) uses Astro 5.
+- **Plan:** start from Bootstrap v5.3.8's Astro site, then re-apply Arizona's changes, using the diff between Arizona's `site/` and Bootstrap v5.3.5's `site/` as the list of what to re-apply. Pages Arizona never changed can be taken from v5.3.8 as they are.
+
+## What Arizona changed, by area
+
+Arizona's `site/` compared with Bootstrap v5.3.5's `site/`. "Same" means the file is byte-identical.
+
+### Content pages (`site/content/docs/5.3/`, excluding examples)
+
+| Section | Same | Modified | Arizona-only |
+|---|---|---|---|
+| about | 0 | 2 | 1 (`get-involved`) |
+| components | 1 | 23 | 6 (`arizona-header`, `background-wrappers`, `callouts`, `horizontal-rule`, `photo-gallery`, `search`) |
+| content | 0 | 5 | 2 (`code`, `font`) |
+| customize | 2 | 6 | 0 |
+| forms | 3 | 6 | 0 |
+| getting-started | 0 | 8 | 1 (`color-contrast`) |
+| helpers | 6 | 6 | 0 |
+| layout | 8 | 0 | 0 |
+| utilities | 12 | 8 | 2 (`column-split`, `hover`) |
+| top level | 0 | 2 (`docsref`, `migration`) | 2 (`backwards-compatibility`, `icons`) |
+
+- 67 modified pages, with 4,375 changed lines in total. 17 of them differ by 6 lines or fewer.
+- The biggest rewrites are `components/navbar` (~1,000 lines), `buttons`, `dropdowns`, `card`, `content/typography` and `customize/sass`. Port those by hand, not by patching.
+- Bootstrap itself changed 20 content files between v5.3.6 and v5.3.8. Starting from v5.3.8 picks those changes up.
+
+### Examples (`site/content/docs/5.3/examples/`)
+
+- 46 files same, 37 modified, 13 Arizona-only.
+- Arizona-only: `navbar-az` (with `secondary/` and `tertiary/` sub-pages) and `navbar-az-fullscreen` (with 8 sub-pages).
+- Bootstrap's Astro examples are `.astro` files under `site/src/assets/examples/`, found with a `**` glob, so nested sub-pages should work. Confirm this with `navbar-az` first.
+
+### Shortcodes (`site/layouts/shortcodes/`, 20 in total)
+
+| Hugo shortcode | Pages using it | Status | Astro equivalent in v5.3.8 |
+|---|---|---|---|
+| `added-in`, `deprecated-in`, `bs-table`, `callout`, `callout-deprecated-dark-variants`, `js-dismiss`, `placeholder`, `table` | 27 / 3 / 27 / 51 / 0 / 4 / 20 / 1 | Same as Bootstrap | `AddedIn`, `DeprecatedIn`, `BsTable`, `Callout`, `CalloutDeprecatedDarkVariants`, `JsDismiss`, `Placeholder`, `Table` |
+| `example` | 84 | Modified: StackBlitz button removed | `Example` (drop the StackBlitz button and plugin) |
+| `scss-docs` | 72 | Modified: `scssroot` parameter (default `node_modules/bootstrap`), so pages can read Arizona's own `scss/` or `site/assets/` | `ScssDocs`. Its `file` is a path from the repo root, so fold the root into `file` (e.g. `node_modules/bootstrap/scss/_buttons.scss`) and leave the component unchanged |
+| `js-docs` | 5 | Modified: `jsroot` parameter, same idea | `JsDocs`, same approach |
+| `docsref` | 104 | Same as Bootstrap | `[[docsref:/path]]` syntax, handled by `libs/remark.ts` |
+| `param` | 19 | Hugo built-in | `[[config:key]]` syntax |
+| `partial` | 28 | Hugo built-in | MDX imports of the callout partials |
+| `markdown`, `year` | 14 / 11 | Hugo built-in | Plain MDX / an expression |
+| `docsextraref`, `docsrefazold` | 18 / 7 | **Arizona-only**: versioned URLs for non-page files | Probably `[[docsref:]]` or `getVersionedDocsPath()`. Check against the base path issue below. |
+| `ourname` | 8 | **Arizona-only**: prints the site title | `[[config:title]]` or a tiny component |
+| `alert` | 0 | **Arizona-only**, unused | Drop it |
+
+Inline shortcodes (`{{< name.inline >}}` Go templates) appear in 27 pages. Bootstrap rewrote its own as JSX expressions in MDX. Arizona's versions that read Arizona data (`border`, `colors`, `contrast` and so on) need their own rewrite.
+
+### Layouts and partials
+
+- **Default layouts:** 5 modified (`baseof`, `docs`, `examples`, `home`, `single`), 1 Arizona-only (`about`). These map to Bootstrap's `BaseLayout`, `DocsLayout`, `ExamplesLayout` and `SingleLayout`, plus the home page.
+- **Partials:** 18 same, 23 modified, 15 Arizona-only. The Arizona-only ones are mostly brand SVG icons (11), plus `docs-sidebar-about`, `home/masthead-followup` and `alert-warning-material-design`. The modified ones include the navbar, sidebar, header, footer, versions menu, favicons, scripts, stylesheet, theme toggler and most home sections.
+- Arizona also has its own `sitemap.xml` and a modified `robots.txt`.
+
+### Data files (`site/data/`)
+
+- Same: `breakpoints`, `plugins`.
+- Modified: `colors`, `grays`, `theme-colors`, `docs-versions`, `examples`, `sidebar`.
+- Arizona-only: `pnc-colors`, `border-colors`, `contrast`, `nav-about`.
+- Bootstrap's Astro site loads YAML through `libs/data.ts` with a schema per file, so each Arizona file needs a schema added.
+
+### Docs styles and scripts (`site/assets/`)
+
+- `scss`: 12 same, 8 modified, 1 Arizona-only (`_custom-docs.scss`).
+- `js`: `application.js` and `partials/snippets.js` modified (StackBlitz removed and other changes).
+
+## Configuration and build
+
+- **Config:** Hugo's config is generated from `hugo_template.yml` by `scripts/create-hugo-config.sh`. Bootstrap's Astro site reads `config.yml` through a Zod schema in `libs/config.ts`, so Arizona's values (CDN URLs and hashes, `repo`, `azdigital`, color mode settings and so on) need moving and the schema extending. Algolia keys are required by Bootstrap's schema, but Arizona's config has none.
+- **Base path (the biggest structural gap).** Arizona serves the docs under a path prefix (`AZ_SITE_BASE_URL`, for example `/arizona-bootstrap/<branch>` for fork previews), and Hugo applies it through `relURL`. Bootstrap's Astro site assumes it's hosted at the root: `getVersionedDocsPath()` returns `/docs/<version>/...`, and `astro.config.ts` sets `site` but not `base`. Supporting a prefix means setting Astro's `base` and making every generated link respect it. Prove this early, because the fork preview can't switch to Astro without it.
+- **Hugo-specific tooling** that will need an Astro path:
+  - `package.json` `docs-*` scripts, and `npm test`
+  - `.github/workflows/fork-preview.yml` (runs `docs-serve-config` and `docs-build`)
+  - `scripts/fork-vr.sh` and `tests/utils/discover-pages.ts` (build Hugo and walk `_site`)
+  - Upstream-only, untouched in this track: `scripts/build-review-site.sh`, `serve-review-site.sh`, `expose-review-site.sh`, `lint.sh` and `vr-url-test.sh`, and the `version` script used by releases
+- **Visual regression:** while Astro builds to a separate folder, the check keeps comparing Hugo against Hugo. For the parity check, `fork-vr.sh` would need a mode that compares this branch's Hugo build with its Astro build. Both run offline with fallback fonts, so layout and CSS differences show up and font loading doesn't.
+
+## Proposed order
+
+1. Scaffold `site-astro/` (or similar) from Bootstrap v5.3.8's `site/`, with Arizona's CSS and JS, building to its own output folder next to Hugo's `_site`.
+2. Solve the base path: build with `/arizona-bootstrap/<branch>` and check that the links work.
+3. Port config, data files and the shortcode changes (`docsextraref`, `docsrefazold`, `ourname`, dropping StackBlitz).
+4. Port the layouts and partials (navbar, sidebar, home, about).
+5. Content: take the 32 unchanged pages (mostly `layout/`, `utilities/` and `helpers/`) from v5.3.8, then port the modified and Arizona-only pages section by section, from the smallest diffs to the biggest.
+6. Examples, starting with `navbar-az` to confirm nested sub-pages work.
+7. Add an Astro build to the fork preview, then a Hugo-vs-Astro visual regression mode, and close the parity gaps.
+
+## Open questions
+
+- Does docs search work today? The navbar has a DocSearch box, but there are no Algolia keys in `hugo_template.yml`.
+- Should the Astro site replace `site/` in place at the end, or live in its own folder for good? Replacing in place is closer to how upstream Bootstrap works, but makes the side-by-side period harder.
+- The RTL examples load `arizona-bootstrap.rtl.min.css`, which the build doesn't produce. Port them as they are, or drop them?
