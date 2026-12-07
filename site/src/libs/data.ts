@@ -4,7 +4,6 @@ import { z } from 'zod'
 import {
   zHexColor,
   zLanguageCode,
-  zNamedHexColors,
   zPxSizeOrEmpty,
   zVersionMajorMinor,
   zVersionSemver
@@ -19,6 +18,18 @@ const zNamedContrastHexColors = z
     contrast_color: z.union([z.literal('black'), z.literal('white')]).optional()
   })
   .array()
+
+// Arizona Bootstrap: `zNamedHexColors()` with Arizona's optional `contrast_color` (used by `utilities/background`).
+// zod drops keys a schema doesn't list, so without it `getData()` would lose the value.
+const zNamedHexColorsWithContrast = (count: number) =>
+  z
+    .object({
+      name: z.union([z.string(), z.number()]),
+      hex: zHexColor,
+      contrast_color: z.union([z.literal('black'), z.literal('white')]).optional()
+    })
+    .array()
+    .length(count)
 
 // An object containing all the data types and their associated schema. The key should match the name of the data file
 // in the `./site/data/` directory.
@@ -35,7 +46,7 @@ const dataDefinitions = {
     })
     .array(),
   // Arizona Bootstrap: Arizona's brand colors, not Bootstrap's 13.
-  colors: zNamedHexColors(18),
+  colors: zNamedHexColorsWithContrast(18),
   // Arizona Bootstrap: accessible text / background color pairs (`getting-started/color-contrast`).
   contrast: z
     .object({
@@ -82,7 +93,7 @@ const dataDefinitions = {
         .array()
     })
     .array(),
-  grays: zNamedHexColors(9),
+  grays: zNamedHexColorsWithContrast(9),
   icons: z.object({
     preferred: z
       .object({

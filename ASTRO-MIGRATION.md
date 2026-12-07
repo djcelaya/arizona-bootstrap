@@ -151,6 +151,28 @@ The Astro site uses Bootstrap v5.3.8's layout from the first commit, so nothing 
   - The browser console is clean.
 - Arizona's `about` layout and `docs-sidebar-about` aren't ported, because no Hugo page uses them.
 
+## Step 5: content (done)
+
+- **Every Hugo docs page now exists in Astro** (113 pages, 175 built pages with the examples). The examples come in step 6.
+  - The 32 pages Arizona never changed are Bootstrap v5.3.8's as they are, apart from the `node_modules/bootstrap/` prefix on `ScssDocs` files (step 2).
+  - The 67 modified pages carry Arizona's changes on top of v5.3.8. A script applied the diff between Bootstrap v5.3.5 and Arizona's Hugo page to v5.3.8's MDX, matching lines while ignoring the shortcode syntax, the `<Example>` wrapper, indentation and quote style. It placed 555 of the 683 changes. The other 128 (mostly Hugo inline templates and whole new sections) were ported by hand.
+  - The 14 Arizona-only pages were converted from Hugo shortcodes to MDX.
+- **Hugo templates became MDX expressions.** Loops over data files use `getData()`, and Hugo's `title` on a color name became a `titleCase()` helper (`sonoran-red` → `Sonoran-Red`, as Hugo prints it).
+- **Data:** the `colors` and `grays` schemas now keep Arizona's `contrast_color`, which zod was dropping.
+- **`[[config:]]`** now also works in inline HTML attributes, such as a link in a table cell.
+- **`snippets.js`:** the copy that the docs show and run now has Arizona's changes (`arizonaBootstrap.*`, no StackBlitz wording).
+- **Raw HTML MDX can't parse** (the font page's sample modal) is rendered with `set:html`. Void elements are self-closed and HTML comments became MDX comments outside code.
+- **Left out on purpose:**
+  - The two download-page sections that Bootstrap added after v5.3.5, Bun and the IntelliSense extension. Both are Bootstrap-only, like the package managers Arizona already removed from that page.
+  - `addStackblitzJs` flags, which do nothing now.
+- **Shims removed:** the sidebar fails the build for a missing page again. The placeholder config keys (`blog`, `x`, `download.dist*`, `cdn.css_rtl*`) are gone. `icons` points to Arizona's icons page, the same value as Hugo.
+- **Waiting for step 6:** the navbar page's link to the `navbar-az-fullscreen` example is plain text with a `TODO step 6` comment until that example is ported.
+- **Checks:**
+  - Every page's visible text and the classes used in its examples were compared with Hugo's. The remaining differences are Bootstrap v5.3.6–5.3.8 changes, code highlighting, and the shared JS options tables (`JsDataAttributes`).
+  - Linkinator under a base path finds only the upstream `href="/"` placeholders.
+  - In the browser: images load on the image-heavy pages, and the color contrast filter, background wrapper demo, tooltips and live toast work.
+- **Found, not caused by this port:** `js/src/accordion-anchors.js` throws `Cannot read properties of undefined (reading 'classList')` when the URL hash points at an element without a button (it checks `targetButton[0] === null`, but an empty `NodeList` gives `undefined`). Hugo does the same, for example on `components/navbar/#az-navbar`. It's a library bug, so it gets its own fix.
+
 ## Proposed order
 
 1. Scaffold the Astro site from Bootstrap v5.3.8 in the upstream layout above, with Arizona's CSS and JS, building to `_site-astro` next to Hugo's `_site`.

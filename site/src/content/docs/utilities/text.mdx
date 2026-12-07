@@ -26,7 +26,7 @@ Note that we don’t provide utility classes for justified text. While, aestheti
 
 Wrap text with a `.text-wrap` class.
 
-<Example code={`<div class="badge text-bg-primary text-wrap" style="width: 6rem;">
+<Example code={`<div class="badge text-bg-red text-wrap" style="width: 6rem;">
     This text should wrap.
   </div>`} />
 
@@ -45,6 +45,18 @@ Prevent long strings of text from breaking your components’ layout by using `.
 <Callout type="warning">
 Note that [breaking words isn’t possible in Arabic](https://rtlstyling.com/posts/rtl-styling#3.-line-break), which is the most used RTL language. Therefore `.text-break` is removed from our RTL compiled CSS.
 </Callout>
+
+## Hyphenate word
+
+**(Custom Arizona Bootstrap Class)**
+
+Allow long strings of text to break to the next line with a hyphen automatically placed at the break point by using `.text-hyphen` to set `hyphens: auto`. This should only be applied as a span on a single word that may be longer than the column width at some screen sizes. Do not use on paragraphs or longer spans of text.
+
+<Example code={`<div class="card col-2">
+  <div class="card-body">
+    <p>Very long words are examples of <span class="text-hyphen">incomprehensibilities</span>.</p>
+  </div>
+</div>`} />
 
 ## Text transform
 
@@ -87,10 +99,15 @@ Quickly change the `font-weight` or `font-style` of text with these utilities. `
 
 Change the line height with `.lh-*` utilities.
 
+<span class="badge badge-az-custom">Custom Arizona Bootstrap Class</span>
+
+Arizona Bootstrap includes an additional `.lh-*` variant called `.lh-az-normal`. Use it to easily reset line-height to the browser default.
+
 <Example code={`<p class="lh-1">This is a long paragraph written to show how the line-height of an element is affected by our utilities. Classes are applied to the element itself or sometimes the parent element. These classes can be customized as needed with our utility API.</p>
 <p class="lh-sm">This is a long paragraph written to show how the line-height of an element is affected by our utilities. Classes are applied to the element itself or sometimes the parent element. These classes can be customized as needed with our utility API.</p>
 <p class="lh-base">This is a long paragraph written to show how the line-height of an element is affected by our utilities. Classes are applied to the element itself or sometimes the parent element. These classes can be customized as needed with our utility API.</p>
-<p class="lh-lg">This is a long paragraph written to show how the line-height of an element is affected by our utilities. Classes are applied to the element itself or sometimes the parent element. These classes can be customized as needed with our utility API.</p>`} />
+<p class="lh-lg">This is a long paragraph written to show how the line-height of an element is affected by our utilities. Classes are applied to the element itself or sometimes the parent element. These classes can be customized as needed with our utility API.</p>
+<p class="lh-az-normal">This is a long paragraph written to show how the line-height of an element is affected by our utilities. Classes are applied to the element itself or sometimes the parent element. These classes can be customized as needed with our utility API.</p>`} />
 
 ## Monospace
 

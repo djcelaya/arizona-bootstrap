@@ -5,6 +5,10 @@ toc: true
 ---
 
 import { getData } from '@libs/data'
+import { titleCase } from '@libs/utils'
+
+export const brandExcluded = ['saguaro', 'shade', 'silver', 'brick', 'ash', 'sage', 'white', 'black']
+export const themeExcluded = ['success', 'danger', 'warning', 'info']
 
 ## Overview
 
@@ -16,7 +20,11 @@ Using the most basic table markup, here’s how `.table`-based tables look in Bo
 
 ## Variants
 
-Use contextual classes to color tables, table rows or individual cells.
+<span class="badge badge-az-custom">Custom Arizona Bootstrap Classes</span>
+
+Use contextual classes to color tables, table rows, or individual cells. The example below only demonstrates the use of contextual classes on table rows.
+
+Arizona Bootstrap includes table variants for many brand colors as well as the "light" and "dark" theme colors.
 
 <Callout>
 **Heads up!** Because of the more complicated CSS used to generate our table variants, they most likely won’t see color mode adaptive styling until v6.
@@ -37,10 +45,19 @@ Use contextual classes to color tables, table rows or individual cells.
         <td>Cell</td>
         <td>Cell</td>
       </tr>
-      {getData('theme-colors').map((themeColor) => {
+      {getData('colors').filter((color) => !brandExcluded.includes(color.name)).map((color) => {
+        return (
+          <tr class={`table-${color.name}`}>
+            <th scope="row">{titleCase(color.name)}</th>
+            <td>Cell</td>
+            <td>Cell</td>
+          </tr>
+        )
+      })}
+      {getData('theme-colors').filter((themeColor) => !themeExcluded.includes(themeColor.name)).map((themeColor) => {
         return (
           <tr class={`table-${themeColor.name}`}>
-            <th scope="row">{themeColor.title}</th>
+            <th scope="row">{titleCase(themeColor.name)}</th>
             <td>Cell</td>
             <td>Cell</td>
           </tr>
@@ -51,16 +68,9 @@ Use contextual classes to color tables, table rows or individual cells.
 </div>
 
 <Code code={[
-  `<!-- On tables -->`,
-  ...getData('theme-colors').map((themeColor) => `<table class="table-${themeColor.name}">...</table>`),
-  `
-<!-- On rows -->`,
-  ...getData('theme-colors').map((themeColor) => `<tr class="table-${themeColor.name}">...</tr>`),
-  `
-<!-- On cells (\`td\` or \`th\`) -->
-<tr>`,
-  ...getData('theme-colors').map((themeColor) => `  <td class="table-${themeColor.name}">...</td>`),
-  `</tr>`
+  `<!-- On rows -->`,
+  ...getData('colors').filter((color) => !brandExcluded.includes(color.name)).map((color) => `<tr class="table-${color.name}">...</tr>`),
+  ...getData('theme-colors').filter((themeColor) => !themeExcluded.includes(themeColor.name)).map((themeColor) => `<tr class="table-${themeColor.name}">...</tr>`)
 ]} lang="html" />
 
 <Callout name="warning-color-assistive-technologies" />
@@ -130,9 +140,8 @@ Highlight a table row or cell by adding a `.table-active` class.
     </tr>
     <tr>
       <th scope="row">3</th>
-      <td>John</td>
-      <td>Doe</td>
-      <td class="table-active">@social</td>
+      <td colspan="2" class="table-active">Larry the Bird</td>
+      <td>@twitter</td>
     </tr>
   </tbody>
 </table>
@@ -152,9 +161,8 @@ Highlight a table row or cell by adding a `.table-active` class.
     </tr>
     <tr>
       <th scope="row">3</th>
-      <td>John</td>
-      <td>Doe</td>
-      <td class="table-active">@social</td>
+      <td colspan="2" class="table-active">Larry the Bird</td>
+      <td>@twitter</td>
     </tr>
   </tbody>
 </table>
@@ -185,9 +193,8 @@ Highlight a table row or cell by adding a `.table-active` class.
     </tr>
     <tr>
       <th scope="row">3</th>
-      <td>John</td>
-      <td>Doe</td>
-      <td class="table-active">@social</td>
+      <td colspan="2" class="table-active">Larry the Bird</td>
+      <td>@twitter</td>
     </tr>
   </tbody>
 </table>
@@ -207,9 +214,8 @@ Highlight a table row or cell by adding a `.table-active` class.
     </tr>
     <tr>
       <th scope="row">3</th>
-      <td>John</td>
-      <td>Doe</td>
-      <td class="table-active">@social</td>
+      <td colspan="2" class="table-active">Larry the Bird</td>
+      <td>@twitter</td>
     </tr>
   </tbody>
 </table>
@@ -239,7 +245,7 @@ Add `.table-bordered` for borders on all sides of the table and cells.
 
 [Border color utilities]([[docsref:/utilities/borders#border-color]]) can be added to change colors:
 
-<Table class="table table-bordered border-primary" />
+<Table class="table table-bordered border-red" />
 
 ### Tables without borders
 
@@ -285,9 +291,8 @@ Add a thicker border, darker between table groups—`<thead>`, `<tbody>`, and `<
       </tr>
       <tr>
         <th scope="row">3</th>
-        <td>John</td>
-        <td>Doe</td>
-        <td>@social</td>
+        <td colspan="2">Larry the Bird</td>
+        <td>@twitter</td>
       </tr>
     </tbody>
   </table>`} />
@@ -410,9 +415,9 @@ Border styles, active styles, and table variants are not inherited by nested tab
     </tr>
     <tr>
       <th scope="row">3</th>
-      <td>John</td>
-      <td>Doe</td>
-      <td>@social</td>
+      <td>Larry</td>
+      <td>the Bird</td>
+      <td>@twitter</td>
     </tr>
   </tbody>
 </table>
@@ -474,9 +479,9 @@ Similar to tables and dark tables, use the modifier classes `.table-light` or `.
     </tr>
     <tr>
       <th scope="row">3</th>
-      <td>John</td>
-      <td>Doe</td>
-      <td>@social</td>
+      <td>Larry</td>
+      <td>the Bird</td>
+      <td>@twitter</td>
     </tr>
   </tbody>
 </table>
@@ -518,9 +523,9 @@ Similar to tables and dark tables, use the modifier classes `.table-light` or `.
     </tr>
     <tr>
       <th scope="row">3</th>
-      <td>John</td>
-      <td>Doe</td>
-      <td>@social</td>
+      <td>Larry</td>
+      <td>the Bird</td>
+      <td>@twitter</td>
     </tr>
   </tbody>
 </table>
@@ -564,9 +569,9 @@ Similar to tables and dark tables, use the modifier classes `.table-light` or `.
     </tr>
     <tr>
       <th scope="row">3</th>
-      <td>John</td>
-      <td>Doe</td>
-      <td>@social</td>
+      <td>Larry</td>
+      <td>the Bird</td>
+      <td>@twitter</td>
     </tr>
   </tbody>
   <tfoot>
@@ -644,9 +649,9 @@ You can also put the `<caption>` on the top of the table with `.caption-top`.
       </tr>
       <tr>
         <th scope="row">3</th>
-        <td>John</td>
-        <td>Doe</td>
-        <td>@social</td>
+        <td>Larry</td>
+        <td>the Bird</td>
+        <td>@twitter</td>
       </tr>
     </tbody>
   </table>`} />

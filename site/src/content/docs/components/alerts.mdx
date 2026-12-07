@@ -25,7 +25,7 @@ Alerts are available for any length of text, as well as an optional close button
 Click the button below to show an alert (hidden with inline styles to start), then dismiss (and destroy) it with the built-in close button.
 
 <Example addStackblitzJs code={`<div id="liveAlertPlaceholder"></div>
-<button type="button" class="btn btn-primary" id="liveAlertBtn">Show live alert</button>`} />
+<button type="button" class="btn btn-red" id="liveAlertBtn">Show live alert</button>`} />
 
 We use the following JavaScript to trigger our live alert demo:
 
@@ -54,7 +54,7 @@ Alerts can also contain additional HTML elements like headings, paragraphs and d
 
 Similarly, you can use [flexbox utilities]([[docsref:/utilities/flex]]) and [Bootstrap Icons]([[config:icons]]) to create alerts with icons. Depending on your icons and content, you may want to add more utilities or custom styles.
 
-<Example code={`<div class="alert alert-primary d-flex align-items-center" role="alert">
+<Example code={`<div class="alert alert-danger d-flex align-items-center" role="alert">
     <svg xmlns="http://www.w3.org/2000/svg" class="bi flex-shrink-0 me-2" viewBox="0 0 16 16" role="img" aria-label="Warning:">
       <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
     </svg>
@@ -77,10 +77,10 @@ Need more than one icon for your alerts? Consider using more Bootstrap Icons and
     </symbol>
   </svg>
 
-  <div class="alert alert-primary d-flex align-items-center" role="alert">
+  <div class="alert alert-info d-flex align-items-center" role="alert">
     <svg class="bi flex-shrink-0 me-2" role="img" aria-label="Info:"><use xlink:href="#info-fill"/></svg>
     <div>
-      An example alert with an icon
+      An example info alert with an icon
     </div>
   </div>
   <div class="alert alert-success d-flex align-items-center" role="alert">
@@ -156,7 +156,7 @@ Initialize elements as alerts
 
 ```js
 const alertList = document.querySelectorAll('.alert')
-const alerts = [...alertList].map(element => new bootstrap.Alert(element))
+const alerts = [...alertList].map(element => new arizonaBootstrap.Alert(element))
 ```
 
 <Callout>
@@ -176,7 +176,7 @@ See the [triggers](#triggers) section for more details.
 You can create an alert instance with the alert constructor, for example:
 
 ```js
-const bsAlert = new bootstrap.Alert('#myAlert')
+const bsAlert = new arizonaBootstrap.Alert('#myAlert')
 ```
 
 This makes an alert listen for click events on descendant elements which have the `data-bs-dismiss="alert"` attribute. (Not necessary when using the data-api’s auto-initialization.)
@@ -186,14 +186,14 @@ This makes an alert listen for click events on descendant elements which have th
 | --- | --- |
 | `close` | Closes an alert by removing it from the DOM. If the `.fade` and `.show` classes are present on the element, the alert will fade out before it is removed. |
 | `dispose` | Destroys an element’s alert. (Removes stored data on the DOM element) |
-| `getInstance` | Static method which allows you to get the alert instance associated to a DOM element. For example: `bootstrap.Alert.getInstance(alert)`. |
-| `getOrCreateInstance` | Static method which returns an alert instance associated to a DOM element or create a new one in case it wasn’t initialized. You can use it like this: `bootstrap.Alert.getOrCreateInstance(element)`. |
+| `getInstance` | Static method which allows you to get the alert instance associated to a DOM element. For example: `arizonaBootstrap.Alert.getInstance(alert)`. |
+| `getOrCreateInstance` | Static method which returns an alert instance associated to a DOM element or create a new one in case it wasn’t initialized. You can use it like this: `arizonaBootstrap.Alert.getOrCreateInstance(element)`. |
 </BsTable>
 
 Basic usage:
 
 ```js
-const alert = bootstrap.Alert.getOrCreateInstance('#myAlert')
+const alert = arizonaBootstrap.Alert.getOrCreateInstance('#myAlert')
 alert.close()
 ```
 

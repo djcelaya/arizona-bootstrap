@@ -29,7 +29,8 @@ export const remarkBsConfig: Plugin<[], Root> = function () {
 
     // https://github.com/syntax-tree/mdast#nodes
     // https://github.com/syntax-tree/mdast-util-mdx-jsx#nodes
-    visit(ast, ['code', 'definition', 'image', 'inlineCode', 'link', 'mdxJsxFlowElement', 'text'], (node) => {
+    // Arizona Bootstrap: also `mdxJsxTextElement`, for inline HTML like a `<a href="[[config:repo]]">` in a table cell.
+    visit(ast, ['code', 'definition', 'image', 'inlineCode', 'link', 'mdxJsxFlowElement', 'mdxJsxTextElement', 'text'], (node) => {
       switch (node.type) {
         case 'code':
         case 'inlineCode':
@@ -50,7 +51,8 @@ export const remarkBsConfig: Plugin<[], Root> = function () {
           node.url = replaceConfigInText(node.url)
           break
         }
-        case 'mdxJsxFlowElement': {
+        case 'mdxJsxFlowElement':
+        case 'mdxJsxTextElement': {
           node.attributes = replaceConfigInAttributes(node.attributes)
           break
         }

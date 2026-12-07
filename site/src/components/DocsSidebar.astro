@@ -40,11 +40,10 @@ const sidebar = getData('sidebar')
                   const generatedPage = docsPages.find((page) => page.slug === unversionedPageSlug)
 
                   // This test should not be necessary, see comments for `getSlug()` in `src/libs/utils.ts`.
-                  // Arizona Bootstrap: `site/data/sidebar.yml` is shared with the Hugo site and lists Arizona pages
-                  // that aren't ported to Astro yet, so skip those for now. Restore the error once the content is
-                  // ported (step 5 in ASTRO-MIGRATION.md).
                   if (!generatedPage) {
-                    return null
+                    throw new Error(
+                      `The page '${page.title}' referenced in 'site/data/sidebar.yml' does not exist at '${url}'.`
+                    )
                   }
 
                   return (
@@ -64,11 +63,6 @@ const sidebar = getData('sidebar')
           )
         } else {
           const active = Astro.params.slug === groupSlug
-
-          // Arizona Bootstrap: skip top-level pages that aren't ported yet, as for the grouped pages above.
-          if (!docsPages.some((page) => page.slug === groupSlug)) {
-            return null
-          }
 
           return (
             <>

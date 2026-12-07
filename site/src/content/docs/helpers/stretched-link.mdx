@@ -9,12 +9,12 @@ Cards have `position: relative` by default in Bootstrap, so in this case you can
 
 Multiple links and tap targets are not recommended with stretched links. However, some `position` and `z-index` styles can help should this be required.
 
-<Example code={`<div class="card" style="width: 18rem;">
+<Example code={`<div class="card" style="width: 20rem;">
     <Placeholder width="100%" height="180" class="card-img-top" text={false} title="Card image cap" />
     <div class="card-body">
       <h5 class="card-title">Card with stretched link</h5>
       <p class="card-text">Some quick example text to build on the card title and make up the bulk of the card’s content.</p>
-      <a href="#" class="btn btn-primary stretched-link">Go somewhere</a>
+      <a href="#" class="btn btn-red stretched-link">Go somewhere</a>
     </div>
   </div>`} />
 
@@ -49,7 +49,7 @@ If the stretched link doesn’t seem to work, the [containing block](https://dev
 - A `will-change` value of `transform` or `perspective`
 - A `filter` value other than `none` or a `will-change` value of `filter` (only works on Firefox)
 
-<Example code={`<div class="card" style="width: 18rem;">
+<Example code={`<div class="card" style="width: 20rem;">
     <Placeholder width="100%" height="180" class="card-img-top" text={false} title="Card image cap" />
     <div class="card-body">
       <h5 class="card-title">Card with stretched links</h5>

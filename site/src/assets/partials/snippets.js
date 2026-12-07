@@ -1,6 +1,6 @@
 // NOTICE!!! Initially embedded in our docs this JavaScript
 // file contains elements that can help you create reproducible
-// use cases in StackBlitz for instance.
+// use cases.
 // In a real project please adapt this content to your needs.
 // ++++++++++++++++++++++++++++++++++++++++++
 
@@ -11,31 +11,31 @@
  * For details, see https://creativecommons.org/licenses/by/3.0/.
  */
 
-/* global bootstrap: false */
+/* global arizonaBootstrap: false */
 
 export default () => {
   // --------
   // Tooltips
   // --------
-  // Instantiate all tooltips in a docs or StackBlitz
+  // Instantiate all tooltips in a docs
   document.querySelectorAll('[data-bs-toggle="tooltip"]')
     .forEach(tooltip => {
-      new bootstrap.Tooltip(tooltip)
+      new arizonaBootstrap.Tooltip(tooltip)
     })
 
   // --------
   // Popovers
   // --------
-  // Instantiate all popovers in docs or StackBlitz
+  // Instantiate all popovers in docs
   document.querySelectorAll('[data-bs-toggle="popover"]')
     .forEach(popover => {
-      new bootstrap.Popover(popover)
+      new arizonaBootstrap.Popover(popover)
     })
 
   // -------------------------------
   // Toasts
   // -------------------------------
-  // Used by 'Placement' example in docs or StackBlitz
+  // Used by 'Placement' example in docs
   const toastPlacement = document.getElementById('toastPlacement')
   if (toastPlacement) {
     document.getElementById('selectToastPlacement').addEventListener('change', function () {
@@ -50,7 +50,7 @@ export default () => {
   // Instantiate all toasts in docs pages only
   document.querySelectorAll('.bd-example .toast')
     .forEach(toastNode => {
-      const toast = new bootstrap.Toast(toastNode, {
+      const toast = new arizonaBootstrap.Toast(toastNode, {
         autohide: false
       })
 
@@ -63,9 +63,9 @@ export default () => {
   const toastLiveExample = document.getElementById('liveToast')
 
   if (toastTrigger) {
-    const toastBootstrap = bootstrap.Toast.getOrCreateInstance(toastLiveExample)
+    const toastArizonaBootstrap = arizonaBootstrap.Toast.getOrCreateInstance(toastLiveExample)
     toastTrigger.addEventListener('click', () => {
-      toastBootstrap.show()
+      toastArizonaBootstrap.show()
     })
   }
   // js-docs-end live-toast
@@ -73,7 +73,7 @@ export default () => {
   // -------------------------------
   // Alerts
   // -------------------------------
-  // Used in 'Show live alert' example in docs or StackBlitz
+  // Used in 'Show live alert' example in docs
 
   // js-docs-start live-alert
   const alertPlaceholder = document.getElementById('liveAlertPlaceholder')
@@ -100,16 +100,16 @@ export default () => {
   // --------
   // Carousels
   // --------
-  // Instantiate all non-autoplaying carousels in docs or StackBlitz
+  // Instantiate all non-autoplaying carousels in docs
   document.querySelectorAll('.carousel:not([data-bs-ride="carousel"])')
     .forEach(carousel => {
-      bootstrap.Carousel.getOrCreateInstance(carousel)
+      arizonaBootstrap.Carousel.getOrCreateInstance(carousel)
     })
 
   // -------------------------------
   // Checks & Radios
   // -------------------------------
-  // Indeterminate checkbox example in docs and StackBlitz
+  // Indeterminate checkbox example in docs
   document.querySelectorAll('.bd-example-indeterminate [type="checkbox"]')
     .forEach(checkbox => {
       if (checkbox.id.includes('Indeterminate')) {
@@ -131,7 +131,7 @@ export default () => {
   // -------------------------------
   // Modal
   // -------------------------------
-  // Modal 'Varying modal content' example in docs and StackBlitz
+  // Modal 'Varying modal content' example in docs
   // js-docs-start varying-modal-content
   const exampleModal = document.getElementById('exampleModal')
   if (exampleModal) {

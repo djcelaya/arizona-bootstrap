@@ -5,26 +5,27 @@ toc: true
 ---
 
 import { getData } from '@libs/data'
+import { titleCase } from '@libs/utils'
 
 ## Examples
 
-Badges scale to match the size of the immediate parent element by using relative font sizing and `em` units. As of v5, badges no longer have focus or hover styles for links.
+Badges scale to match the size of the immediate parent element by using relative font sizing and `em` units. As of v5, badges no longer have focus or hover styles for links. (See the <a href="#badge-links">Badge links</a> section below for custom backwards-compatible classes.)
 
 ### Headings
 
-<Example code={`<h1>Example heading <span class="badge text-bg-secondary">New</span></h1>
-<h2>Example heading <span class="badge text-bg-secondary">New</span></h2>
-<h3>Example heading <span class="badge text-bg-secondary">New</span></h3>
-<h4>Example heading <span class="badge text-bg-secondary">New</span></h4>
-<h5>Example heading <span class="badge text-bg-secondary">New</span></h5>
-<h6>Example heading <span class="badge text-bg-secondary">New</span></h6>`} />
+<Example code={`<h1>Example heading <span class="badge text-bg-blue">New</span></h1>
+<h2>Example heading <span class="badge text-bg-blue">New</span></h2>
+<h3>Example heading <span class="badge text-bg-blue">New</span></h3>
+<h4>Example heading <span class="badge text-bg-blue">New</span></h4>
+<h5>Example heading <span class="badge text-bg-blue">New</span></h5>
+<h6>Example heading <span class="badge text-bg-blue">New</span></h6>`} />
 
 ### Buttons
 
 Badges can be used as part of links or buttons to provide a counter.
 
-<Example code={`<button type="button" class="btn btn-primary">
-    Notifications <span class="badge text-bg-secondary">4</span>
+<Example code={`<button type="button" class="btn btn-red">
+    Notifications<span class="badge ms-1 text-bg-light">4</span>
   </button>`} />
 
 Note that depending on how they are used, badges may be confusing for users of screen readers and similar assistive technologies. While the styling of badges provides a visual cue as to their purpose, these users will simply be presented with the content of the badge. Depending on the specific situation, these badges may seem like random additional words or numbers at the end of a sentence, link, or button.
@@ -35,9 +36,9 @@ Unless the context is clear (as with the “Notifications” example, where it i
 
 Use utilities to modify a `.badge` and position it in the corner of a link or button.
 
-<Example code={`<button type="button" class="btn btn-primary position-relative">
+<Example code={`<button type="button" class="btn btn-red position-relative">
     Inbox
-    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-tinta">
       99+
       <span class="visually-hidden">unread messages</span>
     </span>
@@ -45,9 +46,9 @@ Use utilities to modify a `.badge` and position it in the corner of a link or bu
 
 You can also replace the `.badge` class with a few more utilities without a count for a more generic indicator.
 
-<Example code={`<button type="button" class="btn btn-primary position-relative">
+<Example code={`<button type="button" class="btn btn-red position-relative">
     Profile
-    <span class="position-absolute top-0 start-100 translate-middle p-2 bg-danger border border-light rounded-circle">
+    <span class="position-absolute top-0 start-100 translate-middle p-2 text-bg-tinta border border-light rounded-circle">
       <span class="visually-hidden">New alerts</span>
     </span>
   </button>`} />
@@ -58,7 +59,10 @@ You can also replace the `.badge` class with a few more utilities without a coun
 
 Set a `background-color` with contrasting foreground `color` with [our `.text-bg-{color}` helpers]([[docsref:helpers/color-background]]). Previously it was required to manually pair your choice of [`.text-{color}`]([[docsref:/utilities/colors]]) and [`.bg-{color}`]([[docsref:/utilities/background]]) utilities for styling, which you still may use if you prefer.
 
-<Example code={getData('theme-colors').map((themeColor) => `<span class="badge text-bg-${themeColor.name}">${themeColor.title}</span>`)} />
+<Example code={[
+  ...getData('pnc-colors').map((color) => `<span class="badge text-bg-${color.name}">${titleCase(color.name)}</span>`),
+  `<span class="badge text-bg-rain">Rain</span>`
+]} />
 
 <Callout name="warning-color-assistive-technologies" />
 
@@ -66,7 +70,20 @@ Set a `background-color` with contrasting foreground `color` with [our `.text-bg
 
 Use the `.rounded-pill` utility class to make badges more rounded with a larger `border-radius`.
 
-<Example code={getData('theme-colors').map((themeColor) => `<span class="badge rounded-pill text-bg-${themeColor.name}">${themeColor.title}</span>`)} />
+<Example code={[
+  ...getData('pnc-colors').map((color) => `<span class="badge rounded-pill text-bg-${color.name}">${titleCase(color.name)}</span>`),
+  `<span class="badge rounded-pill text-bg-rain">Rain</span>`
+]} />
+
+## Badge links
+
+<span class="badge badge-az-custom">Custom Arizona Bootstrap Class</span>
+
+Use the custom `.badge-link` class on an `<a>` element with the Sonoran Red, Tinta, or Light [`.text-bg-{color}` helper classes]([[docsref:helpers/color-background]]) to provide _actionable_ badges with hover and focus states.
+
+<Example code={`<a href="#" class="badge badge-link text-bg-sonoran-red">Sonoran Red</a>
+<a href="#" class="badge badge-link text-bg-tinta">Tinta</a>
+<a href="#" class="badge badge-link text-bg-light">Light</a>`} />
 
 ## CSS
 

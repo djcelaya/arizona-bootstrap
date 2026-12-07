@@ -8,6 +8,12 @@ export function capitalizeFirstLetter(str: string) {
   return str.charAt(0).toUpperCase() + str.slice(1)
 }
 
+// Arizona Bootstrap: like Hugo's `title` function, which the Hugo docs use on color names. Each word starts with a
+// capital letter, and a hyphen starts a new word (`sonoran-red` becomes `Sonoran-Red`).
+export function titleCase(str: string) {
+  return str.replace(/(^|[\s-])(\w)/g, (_match, separator: string, letter: string) => separator + letter.toUpperCase())
+}
+
 export function getSequence(start: number, end: number, step = 1) {
   const sequence = []
 

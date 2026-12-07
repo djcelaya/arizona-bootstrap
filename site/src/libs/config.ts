@@ -5,8 +5,7 @@ import { zPrefixedVersionSemver, zVersionMajorMinor, zVersionSemver } from './va
 
 // The config schema used to validate the config file content and ensure all values required by the site are valid.
 // Arizona Bootstrap: Bootstrap-only keys (`analytics`, `blog`, `opencollective`, `swag`, `x`, the RTL CDN files) are
-// removed, `algolia` is optional (Arizona has no keys, so search is hidden), and Arizona's own keys are added. The
-// optional placeholder keys are Bootstrap values that unported Bootstrap pages still read (see `config.yml`).
+// removed, `algolia` is optional (Arizona has no keys, so search is hidden), and Arizona's own keys are added.
 const configSchema = z.object({
   algolia: z
     .object({
@@ -23,7 +22,6 @@ const configSchema = z.object({
   az_quickstart: z.string().url(),
   azdigital: z.string().url(),
   baseURL: z.string().url(),
-  blog: z.string().url().optional(),
   cdn: z.object({
     css: z.string().url(),
     css_hash: z.string(),
@@ -35,9 +33,7 @@ const configSchema = z.object({
     jquery_hash: z.string(),
     popper: z.string().url(),
     popper_esm: z.string().url(),
-    popper_hash: z.string(),
-    css_rtl: z.string().url().optional(),
-    css_rtl_hash: z.string().optional()
+    popper_hash: z.string()
   }),
   color_mode: z.enum(['light', 'dark', 'auto']),
   current_version: zVersionSemver,
@@ -46,9 +42,7 @@ const configSchema = z.object({
   docs_version: zVersionMajorMinor,
   docsDir: z.string(),
   download: z.object({
-    source: z.string().url(),
-    dist: z.string().url().optional(),
-    dist_examples: z.string().url().optional()
+    source: z.string().url()
   }),
   enable_color_mode_toggler: z.boolean(),
   github_org: z.string().url(),
@@ -60,8 +54,7 @@ const configSchema = z.object({
   toc: z.object({
     min: z.number(),
     max: z.number()
-  }),
-  x: z.string().optional()
+  })
 })
 
 let config: Config | undefined

@@ -35,9 +35,6 @@ enable_color_mode_toggler: false
 
 download:
   source:               "https://github.com/az-digital/arizona-bootstrap/archive/v{{az_version}}.zip"
-  # Placeholders, see the note below.
-  dist:                 "https://github.com/twbs/bootstrap/releases/download/v5.3.8/bootstrap-5.3.8-dist.zip"
-  dist_examples:        "https://github.com/twbs/bootstrap/releases/download/v5.3.8/bootstrap-5.3.8-examples.zip"
 
 cdn:
   # See https://www.srihash.org for info on how to generate the hashes
@@ -52,21 +49,8 @@ cdn:
   popper:               "https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
   popper_hash:          "{{from_hugo_template}}"
   popper_esm:           "https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/esm/popper.min.js"
-  # Placeholders, see the note below.
-  css_rtl:              "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.rtl.min.css"
-  css_rtl_hash:         "sha384-CfCrinSRH2IR6a4e6fy2q6ioOX7O6Mtm1L9vRvFZ1trBncWmMePhzvafv7oIcWiW"
 
-# Arizona's own icons page is "{{az_site_base_url}}/docs/{{az_short_version}}/icons/"
-# (as in hugo_template.yml), but it isn't ported yet, so this links to
-# Bootstrap Icons for now. Switch it with the icons page (step 5).
-icons:                  "https://icons.getbootstrap.com/"
-
-# Placeholders (these, and the ones marked above): Bootstrap's values, still
-# used by Bootstrap v5.3.8 content pages that haven't been ported yet (step 5
-# in ASTRO-MIGRATION.md). Remove each one once no page uses it, and its
-# optional entry in site/src/libs/config.ts.
-blog:                   "https://blog.getbootstrap.com/"
-x:                      "getbootstrap"
+icons:                  "{{az_site_base_url}}/docs/{{az_short_version}}/icons/"
 
 anchors:
   min:                  2

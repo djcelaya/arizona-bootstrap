@@ -6,6 +6,10 @@ toc: true
 
 import { getData } from '@libs/data'
 
+export const colors = getData('colors')
+export const grays = getData('grays')
+export const overlayExcluded = ['saguaro', 'shade', 'silver', 'brick', 'ash', 'sage']
+
 <Callout name="warning-color-assistive-technologies" />
 
 ## Background color
@@ -13,27 +17,59 @@ import { getData } from '@libs/data'
 Similar to the contextual text color classes, set the background of an element to any contextual class. Background utilities **do not set `color`**, so in some cases you’ll want to use `.text-*` [color utilities]([[docsref:/utilities/colors]]).
 
 <Callout>
-Background utilities like `.bg-*` that generated from our original `$theme-colors` Sass map don’t yet respond to color modes, however, any `.bg-*-subtle` utility will. This will be resolved in v6.
+Background utilities like `.bg-*` that generated from our original `$theme-colors` Sass map don’t yet respond to color modes. This will be resolved in upstream Bootstrap v6.0.0.
 </Callout>
 
+### Brand
+
+<span class="badge badge-az-custom">Custom Arizona Bootstrap Classes</span>
+
+<Example code={colors.map((color) => `<div class="p-3 mb-2 bg-${color.name}${color.contrast_color ? ` text-${color.contrast_color} ` : ` text-white`}">.bg-${color.name}</div>`)} />
+
+### Contextual (Theme)
+
 <Example code={[
-  ...getData('theme-colors').map((themeColor) => `<div class="p-3 mb-2 bg-${themeColor.name} ${themeColor.contrast_color ? `text-${themeColor.contrast_color}` : `text-white`}">.bg-${themeColor.name}</div>
-<div class="p-3 mb-2 bg-${themeColor.name}-subtle text-${themeColor.name}-emphasis">.bg-${themeColor.name}-subtle</div>`),
-  `<div class="p-3 mb-2 bg-body-secondary">.bg-body-secondary</div>
-<div class="p-3 mb-2 bg-body-tertiary">.bg-body-tertiary</div>
-<div class="p-3 mb-2 bg-body text-body">.bg-body</div>
-<div class="p-3 mb-2 bg-black text-white">.bg-black</div>
-<div class="p-3 mb-2 bg-white text-dark">.bg-white</div>
-<div class="p-3 mb-2 bg-transparent text-body">.bg-transparent</div>`
+  ...getData('theme-colors').map((themeColor) => `<div class="p-3 mb-2 bg-${themeColor.name} ${themeColor.contrast_color ? `text-${themeColor.contrast_color}` : `text-white`}">.bg-${themeColor.name}</div>`),
+  `<div class="p-3 mb-2 bg-transparent text-dark">.bg-transparent</div>`
+]} />
+
+### Grayscale
+
+<span class="badge badge-az-custom">Custom Arizona Bootstrap Classes</span>
+
+<Example code={grays.map((gray) => `<div class="p-3 mb-2 bg-gray-${gray.name}${gray.contrast_color ? ` text-${gray.contrast_color}` : ` text-white`}">.bg-gray-${gray.name}</div>`)} />
+
+### Transparent
+
+<span class="badge badge-az-custom">Custom Arizona Bootstrap Classes</span>
+
+<Example code={[
+  `<div class="position-relative overflow-hidden">
+  <img class="position-absolute bottom-0" src="[[docsref:/assets/img/photo-gallery-demo/gallery-img-1.jpg]]" alt="University of Arizona Spring Fling">`,
+  ...colors.filter((color) => !overlayExcluded.includes(color.name)).map((color) => `  <div class="bg-transparent-${color.name}${color.contrast_color ? ` text-${color.contrast_color}` : ` text-white`} p-3 position-relative">.bg-transparent-${color.name}</div>`),
+  `</div>`
 ]} />
 
 ## Background gradient
+
+### Brand Background Colors
+
+<span class="badge badge-az-custom">Custom Arizona Bootstrap Classes</span>
+
+<Example code={[
+  `<div class="position-relative overflow-hidden">
+  <img class="position-absolute bottom-0" src="[[docsref:/assets/img/photo-gallery-demo/gallery-img-1.jpg]]" alt="University of Arizona Spring Fling">`,
+  ...colors.filter((color) => !overlayExcluded.includes(color.name)).map((color) => `  <div class="bg-gradient-${color.name}${color.contrast_color ? ` text-${color.contrast_color}` : ` text-white`} p-3 position-relative">.bg-gradient-${color.name}</div>`),
+  `</div>`
+]} />
+
+### Upstream Bootstrap Gradient Class
 
 By adding a `.bg-gradient` class, a linear gradient is added as background image to the backgrounds. This gradient starts with a semi-transparent white which fades out to the bottom.
 
 Do you need a gradient in your custom CSS? Just add `background-image: var(--bs-gradient);`.
 
-{getData('theme-colors').map((themeColor) => {
+{getData('pnc-colors').map((themeColor) => {
   return (
     <div class={`p-3 mb-2 bg-${themeColor.name} bg-gradient${themeColor.contrast_color ? (' text-' + themeColor.contrast_color) : ' text-white'}`}>.bg-{themeColor.name}.bg-gradient</div>
   )
@@ -48,31 +84,31 @@ As of v5.1.0, `background-color` utilities are generated with Sass using CSS var
 
 ### How it works
 
-Consider our default `.bg-success` utility.
+Consider our default `.bg-arroyo-blue` utility.
 
 ```css
-.bg-success {
+.bg-arroyo-blue {
   --bs-bg-opacity: 1;
-  background-color: rgba(var(--bs-success-rgb), var(--bs-bg-opacity)) !important;
+  background-color: rgba(var(--bs-arroyo-blue-rgb), var(--bs-bg-opacity)) !important;
 }
 ```
 
-We use an RGB version of our `--bs-success` (with the value of `25, 135, 84`) CSS variable and attached a second CSS variable, `--bs-bg-opacity`, for the alpha transparency (with a default value `1` thanks to a local CSS variable). That means anytime you use `.bg-success` now, your computed `color` value is `rgba(25, 135, 84, 1)`. The local CSS variable inside each `.bg-*` class avoids inheritance issues so nested instances of the utilities don’t automatically have a modified alpha transparency.
+We use an RGB version of our `--bs-arroyo-blue` (with the value of `55, 141, 189`) CSS variable and attached a second CSS variable, `--bs-bg-opacity`, for the alpha transparency (with a default value `1` thanks to a local CSS variable). That means anytime you use `.bg-arroyo-blue` now, your computed `color` value is `rgba(55, 141, 189, 1)`. The local CSS variable inside each `.bg-*` class avoids inheritance issues so nested instances of the utilities don’t automatically have a modified alpha transparency.
 
 ### Example
 
 To change that opacity, override `--bs-bg-opacity` via custom styles or inline styles.
 
-<Example code={`<div class="bg-success p-2 text-white">This is default success background</div>
-<div class="bg-success p-2" style="--bs-bg-opacity: .5;">This is 50% opacity success background</div>`} />
+<Example code={`<div class="bg-arroyo-blue p-2 text-white">This is default arroyo-blue background</div>
+<div class="bg-arroyo-blue p-2" style="--bs-bg-opacity: .5;">This is 50% opacity arroyo-blue background</div>`} />
 
 Or, choose from any of the `.bg-opacity` utilities:
 
-<Example code={`<div class="bg-success p-2 text-white">This is default success background</div>
-<div class="bg-success p-2 text-white bg-opacity-75">This is 75% opacity success background</div>
-<div class="bg-success p-2 text-dark bg-opacity-50">This is 50% opacity success background</div>
-<div class="bg-success p-2 text-dark bg-opacity-25">This is 25% opacity success background</div>
-<div class="bg-success p-2 text-dark bg-opacity-10">This is 10% opacity success background</div>`} />
+<Example code={`<div class="bg-arroyo-blue p-2 text-white">This is default success background</div>
+<div class="bg-arroyo-blue p-2 text-white bg-opacity-75">This is 75% opacity success background</div>
+<div class="bg-arroyo-blue p-2 text-dark bg-opacity-50">This is 50% opacity success background</div>
+<div class="bg-arroyo-blue p-2 text-dark bg-opacity-25">This is 25% opacity success background</div>
+<div class="bg-arroyo-blue p-2 text-dark bg-opacity-10">This is 10% opacity success background</div>`} />
 
 ## CSS
 

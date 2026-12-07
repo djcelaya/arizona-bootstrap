@@ -30,20 +30,21 @@ Or remove borders:
 <span class="border border-bottom-0"></span>
 <span class="border border-start-0"></span>`} />
 
-## Color
+## Border Color
 
 <Callout>
-Border utilities like `.border-*` that generated from our original `$theme-colors` Sass map don’t yet respond to color modes, however, any `.border-*-subtle` utility will. This will be resolved in v6.
+Border utilities like `.border-*` that generated from our original `$theme-colors` Sass map don’t yet respond to color modes. This will be resolved in upstream Bootstrap v6.0.0.
 </Callout>
 
-Change the border color using utilities built on our theme colors.
+### Brand
+Add borders with <a href="https://marcom.arizona.edu/brand-guidelines/colors">Arizona-branded colors</a>.
 
-<Example class="bd-example-border-utils" code={[
-  ...getData('theme-colors').map((themeColor) => `<span class="border border-${themeColor.name}"></span>
-<span class="border border-${themeColor.name}-subtle"></span>`),
-  `<span class="border border-black"></span>
-<span class="border border-white"></span>`
-]} />
+<Example class="bd-example-border-utils" code={getData('border-colors').map((color) => `<span class="border border-${color.name}"></span>`)} />
+
+### Contextual (Theme)
+Use upstream Bootstrap's colors to convey meaning and contextual information (e.g., success, warning, danger).
+
+<Example class="bd-example-border-utils" code={getData('theme-colors').map((themeColor) => `<span class="border border-${themeColor.name}"></span>`)} />
 
 Or modify the default `border-color` of a component:
 
@@ -110,20 +111,20 @@ Add classes to an element to easily round its corners.
 <Placeholder width="75" height="75" class="rounded-top" title="Example top rounded image" />
 <Placeholder width="75" height="75" class="rounded-end" title="Example right rounded image" />
 <Placeholder width="75" height="75" class="rounded-bottom" title="Example bottom rounded image" />
-<Placeholder width="75" height="75" class="rounded-start" title="Example left rounded image" />`} />
+<Placeholder width="75" height="75" class="rounded-start" title="Example left rounded image" />
+<Placeholder width="75" height="75" class="rounded-circle" title="Completely round image" />
+<Placeholder width="150" height="75" class="rounded-pill" title="Rounded pill image" />`} />
 
 ### Sizes
 
-Use the scaling classes for larger or smaller rounded corners. Sizes range from `0` to `5` including `circle` and `pill`, and can be configured by modifying the utilities API.
+Use the scaling classes for larger or smaller rounded corners. Sizes range from `0` to `5`, and can be configured by modifying the utilities API.
 
 <Example class="bd-example-rounded-utils" code={`<Placeholder width="75" height="75" class="rounded-0" title="Example non-rounded image" />
 <Placeholder width="75" height="75" class="rounded-1" title="Example small rounded image" />
 <Placeholder width="75" height="75" class="rounded-2" title="Example default rounded image" />
 <Placeholder width="75" height="75" class="rounded-3" title="Example large rounded image" />
 <Placeholder width="75" height="75" class="rounded-4" title="Example larger rounded image" />
-<Placeholder width="75" height="75" class="rounded-5" title="Example extra large rounded image" />
-<Placeholder width="75" height="75" class="rounded-circle" title="Completely round image" />
-<Placeholder width="150" height="75" class="rounded-pill" title="Rounded pill image" />`} />
+<Placeholder width="75" height="75" class="rounded-5" title="Example extra large rounded image" />`} />
 
 <Example class="bd-example-rounded-utils" code={`<Placeholder width="75" height="75" class="rounded-bottom-1" title="Example small rounded image" />
 <Placeholder width="75" height="75" class="rounded-start-2" title="Example default left rounded image" />
