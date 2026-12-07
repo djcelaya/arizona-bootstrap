@@ -15,17 +15,25 @@
 # to change styles, differences are the expected outcome. It fails only when
 # something broke (build error, page failing to load, crash).
 #
+# The comparison is always against the branch the PR targets (its base), so a
+# stacked PR is compared with the branch it merges into, not with main. It
+# reruns when the PR is pushed to, reopened, or retargeted to another base.
+#
 # PRs that can't change anything visual skip the comparison and say so.
 #
 # Every job is skipped outside forks, so this never runs in az-digital.
 name: Visual regression
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    # edited: rerun when the PR's base branch is changed (e.g. retargeting a
+    # stacked PR); edits to the title or description are ignored below.
+    types: [opened, synchronize, reopened, edited]
 
-# A newer push to the same PR makes an older comparison pointless.
+# A newer push (or base change) on the same PR makes an older comparison
+# pointless. Title and description edits get a group of their own, so they
+# can't cancel a real comparison that is still running.
 concurrency:
-  group: fork-visual-regression-${{ github.event.pull_request.number }}
+  group: fork-visual-regression-${{ github.event.pull_request.number }}${{ (github.event.action == 'edited' && !github.event.changes.base) && format('-ignored-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -43,6 +51,7 @@ jobs:
     if: >-
       github.event.repository.fork
       && github.event.pull_request.head.repo.full_name == github.repository
+      && (github.event.action != 'edited' || github.event.changes.base)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
