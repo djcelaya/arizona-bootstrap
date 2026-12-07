@@ -38,10 +38,11 @@ passing and a later failure doesn't undo that. A PR from another repository
 fails the check (it isn't compared there), rather than skipping it.
 
 To rerun the check for a PR (for example when GitHub failed to start the
-automatic run), open the Actions tab, choose **Visual regression**, then **Run
-workflow** on the PR's branch. It compares exactly as the automatic run does and
-updates the PR's required check and comment; no extra commit or reopening is
-needed. A run that finished can also be rerun from its own page.
+automatic run, or a run broke for reasons unrelated to the PR), add the label
+**rerun visual regression** to the PR. It runs a full comparison, updates the
+required check and the PR comment, and removes the label when done; no extra
+commit or reopening is needed. Starting the workflow from the Actions tab
+wouldn't work: GitHub doesn't count such runs toward a PR's required check.
 
 Run the same comparison locally (needs Playwright's Chromium:
 `npx playwright install chromium`):
