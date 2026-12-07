@@ -112,6 +112,9 @@ The Astro site uses Bootstrap v5.3.8's layout from the first commit, so nothing 
 7. Add an Astro build to the fork preview, then a Hugo-vs-Astro visual regression mode, and close the parity gaps.
 8. Search with Pagefind, in its own PR (see "Search" above).
 
-## Open questions
+## Guiding rule
 
-- The RTL examples load `arizona-bootstrap.rtl.min.css`, which the build doesn't produce. Port them as they are, or drop them?
+When a choice comes up, match what upstream Bootstrap does, or what it's moving to in Bootstrap 6 (its `main` branch).
+
+- **Layout:** the `site/` layout above is the same in v5.3.8 and in Bootstrap 6's `main`.
+- **RTL examples: drop them.** They load `arizona-bootstrap.rtl.min.css`, which Arizona's build never produces, so they're unstyled today. Bootstrap 6's `main` has no RTL examples and no separate `css-rtl` build step (v5.3.8 still has both). Don't port the 7 `*-rtl` examples; their URLs simply go away.
