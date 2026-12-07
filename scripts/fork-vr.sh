@@ -13,13 +13,16 @@
 #            e.g. --grep components/buttons
 #
 # The "after" side is this checkout as it is. Both builds are served on
-# localhost, so nothing is deployed and no network wait is involved (web fonts
-# still load from their usual hosts). Results go under .vr-baselines/
-# (gitignored): report/ (HTML report), summary.json, and the screenshots.
+# localhost and the browser loads nothing else (no web fonts, no CDN
+# scripts), so the comparison doesn't depend on the network or its timing.
+# Results go under .vr-baselines/ (gitignored): report/ (HTML report),
+# summary.json, and the screenshots.
 #
 # Environment (all optional):
 #   VR_WORKERS        Pages screenshotted at once (default 4)
 #   VR_CHROMIUM_PATH  Use this Chromium binary instead of Playwright's own
+#   VR_ALLOW_EXTERNAL Set to 1 to also load web fonts and CDN scripts (closer
+#                     to the real docs, but timing-dependent)
 #
 # Exits 0 when the comparison ran, whether or not pages changed, and 1 when
 # something broke (build failure, page failing to load, crash).

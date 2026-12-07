@@ -8,13 +8,20 @@ import fs from 'fs';
 //
 // Based on upstream's tests/visual-regression.spec.ts, with these changes for
 // running reliably on every PR:
-// - waits for web fonts, the most likely cause of a false difference;
+// - offline: only the two local builds load. Web fonts and CDN scripts
+//   (Masonry, Chart.js) load at unpredictable times, which made layouts
+//   differ between shots, so both sides render with fallback fonts and
+//   without those scripts. Set VR_ALLOW_EXTERNAL=1 to load them anyway;
+// - fork-vr/screenshot.css un-sticks the docs sidebar and table of contents,
+//   whose scroll position varied during full-page screenshots;
 // - animations and the text caret are frozen (playwright.fork-vr.config.ts);
+// - redirect pages are left out (fork-vr/global-setup.ts);
 // - a page missing from the base build is reported as new, not as an error.
 const BEFORE_URL = process.env.VR_BEFORE_URL;
 const AFTER_URL = process.env.VR_AFTER_URL;
 const PASS = process.env.VR_PASS;
 const PAGES_FILE = process.env.VR_PAGES_FILE;
+const ALLOW_EXTERNAL = process.env.VR_ALLOW_EXTERNAL === '1';
 
 if (!BEFORE_URL || !AFTER_URL || !PAGES_FILE) {
   throw new Error('Set VR_BEFORE_URL, VR_AFTER_URL and VR_PAGES_FILE (scripts/fork-vr.sh does this).');
@@ -37,6 +44,13 @@ for (const pagePath of pages) {
       test.skip(true, 'New page: not in the base build');
     }
 
+    if (!ALLOW_EXTERNAL) {
+      const local = new URL(targetBase).host;
+      await page.route('**/*', (route) =>
+        new URL(route.request().url()).host === local ? route.continue() : route.abort(),
+      );
+    }
+
     const response = await page.goto(`${targetBase}${pagePath}`, { waitUntil: 'load' });
     if (!response || response.status() === 404) {
       // Before pass: the page doesn't exist in the base build yet.
@@ -44,8 +58,8 @@ for (const pagePath of pages) {
     }
     expect(response!.status(), `HTTP status for ${pagePath}`).toBeLessThan(400);
 
-    // Web fonts come from external hosts; wait until they have loaded (or
-    // failed), then give late requests a moment to finish.
+    // Wait until web fonts have loaded (or, offline, failed), then give late
+    // requests a moment to finish.
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
@@ -54,6 +68,9 @@ for (const pagePath of pages) {
       // below still waits for two identical consecutive frames.
     });
 
-    await expect(page).toHaveScreenshot(snapshotName, { fullPage: true });
+    await expect(page).toHaveScreenshot(snapshotName, {
+      fullPage: true,
+      stylePath: 'fork-vr/screenshot.css',
+    });
   });
 }

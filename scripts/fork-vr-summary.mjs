@@ -29,7 +29,7 @@ if (!beforeSite || !afterSite) {
   process.exit(2)
 }
 
-// Same page discovery as tests/utils/discover-pages.ts: every index.html.
+// Same pages as fork-vr/global-setup.ts: every index.html except redirects.
 function listPages(dir) {
   const pages = []
   const walk = current => {
@@ -37,7 +37,7 @@ function listPages(dir) {
       const full = path.join(current, entry.name)
       if (entry.isDirectory()) {
         walk(full)
-      } else if (entry.name === 'index.html') {
+      } else if (entry.name === 'index.html' && !/<meta[^>]+http-equiv=["']?refresh/i.test(fs.readFileSync(full, 'utf8'))) {
         const relative = path.relative(dir, full).replaceAll('\\', '/').replace(/index\.html$/, '').replace(/\/$/, '')
         pages.push(`/${relative}`)
       }
