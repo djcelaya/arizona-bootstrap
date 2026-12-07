@@ -1,0 +1,33 @@
+---
+title: Callouts
+description: Call attention to a snippet of content to make users aware of something important.<br /><span class="badge badge-az-custom mt-3">Custom Arizona Bootstrap Component</span>
+redirect_from:
+  - "/components/"
+  - "/docs/4.3/components/"
+toc: true
+---
+
+import { getData } from '@libs/data'
+import { titleCase } from '@libs/utils'
+
+Callouts call attention to a small portion of content that needs to stand out against the rest of the page. They can be used with [brand colors]([[docsref:/customize/color#all-colors]]) or [theme colors]([[docsref:/customize/color#theme-colors]]).
+
+## Brand
+
+<Example code={getData('colors').filter(({ name }) => !['saguaro', 'shade', 'silver', 'brick'].includes(name)).map(({ name }) => `<div class="callout callout-${name}${name === 'white' ? ' text-bg-dark' : ''}">
+    <p class="h4">${titleCase(name)} Callout</p>
+    <p>A callout is useful for drawing attention to an important piece of content. You can use any of the available brand and theme colors in conjunction with the callout to change its border and text color.</p>
+  </div>`)} />
+
+## Contextual (Theme)
+
+
+<div class="callout callout-azurite">
+  <p><strong>Note:</strong> Although an "info" callout is included below, callouts of any brand color may be used for informational purposes (like this azurite callout).</p>
+</div>
+
+
+<Example code={getData('theme-colors').filter(({ name }) => !['light', 'dark'].includes(name)).map(({ name }) => `<div class="callout callout-${name}">
+    <p class="h4">${titleCase(name)} Callout</p>
+    <p>A callout is useful for drawing attention to an important piece of content. You can use any of the available brand and theme colors in conjunction with the callout to change its border and text color.</p>
+  </div>`)} />

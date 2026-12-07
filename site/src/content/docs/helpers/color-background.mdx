@@ -1,0 +1,97 @@
+---
+title: Color and background
+description: Set a background color with contrasting foreground color.
+toc: true
+added:
+  version: "5.2"
+---
+
+import { getData } from '@libs/data'
+import { titleCase } from '@libs/utils'
+
+export const excludedColors = ['saguaro', 'shade', 'silver', 'brick', 'ash', 'sage']
+
+## Overview
+
+Color and background helpers combine the power of our [`.text-*` utilities]([[docsref:/utilities/colors]]) and [`.bg-*` utilities]([[docsref:/utilities/background]]) in one class. Using our Sass `color-contrast()` function, we automatically determine a contrasting `color` for a particular `background-color`.
+
+<Callout type="warning">
+**Heads up!** There’s currently no support for a CSS-native `color-contrast` function, so we use our own via Sass. This means that customizing our theme colors via CSS variables may cause color contrast issues with these utilities.
+</Callout>
+
+### Brand
+
+<p><span class="badge badge-az-custom">Custom Arizona Bootstrap Classes</span></p>
+
+<Example code={getData('colors').map((color) => `<div class="text-bg-${color.name} p-3">${titleCase(String(color.name))} with contrasting color</div>`)} />
+
+### Contextual (Theme)
+
+<Example code={getData('theme-colors').map((themeColor) => `<div class="text-bg-${themeColor.name} p-3">${titleCase(themeColor.name)} with contrasting color</div>`)} />
+
+<Callout name="warning-color-assistive-technologies" />
+
+### Grayscale
+
+<p><span class="badge badge-az-custom">Custom Arizona Bootstrap Classes</span></p>
+
+<Example code={getData('grays').map((gray) => `<div class="text-bg-gray-${gray.name} p-3">.gray-${gray.name} with contrasting color</div>`)} />
+
+### Transparent
+
+<p><span class="badge badge-az-custom">Custom Arizona Bootstrap Classes</span></p>
+
+These text background classes set the text color by default. Other background classes that do not set the text color are found on the [Background color utilities page]([[docsref:/utilities/background]]). This includes `bg-transparent`.
+
+<Example code={[
+  `<div class="position-relative overflow-hidden">
+  <img class="position-absolute bottom-0" src="[[docsref:/assets/img/photo-gallery-demo/gallery-img-1.jpg]]" alt="University of Arizona Spring Fling" />`,
+  ...getData('colors').filter((color) => !excludedColors.includes(String(color.name))).map((color) => `  <div class="text-bg-transparent-${color.name} p-3 position-relative">.text-bg-transparent-${color.name} with contrasting color</div>`),
+  `</div>`
+]} />
+
+### Gradient
+
+<p><span class="badge badge-az-custom">Custom Arizona Bootstrap Classes</span></p>
+
+<Example code={[
+  `<div class="position-relative overflow-hidden">
+  <img class="position-absolute bottom-0" src="[[docsref:/assets/img/photo-gallery-demo/gallery-img-1.jpg]]" alt="University of Arizona Spring Fling" />`,
+  ...getData('colors').filter((color) => !excludedColors.includes(String(color.name))).map((color) => `  <div class="text-bg-gradient-${color.name} p-3 position-relative">.text-bg-gradient-${color.name} with contrasting color</div>`),
+  `</div>`
+]} />
+
+## With headings and links
+
+<p><span class="badge badge-az-custom">Custom Arizona Bootstrap Styling</span></p>
+
+Arizona Bootstrap includes additional styling to ensure that headings and links within elements styled by a `.text-bg-*` class have an accessible and brand-appropriate text color as well.
+
+<Example code={[
+  ...getData('colors').map((color) => `<div class="text-bg-${color.name} p-3"><h3 class="h6 my-0">${titleCase(String(color.name))} with contrasting heading color and <a href="#top">link color</a></h3></div>`),
+  ...getData('theme-colors').map((themeColor) => `<div class="text-bg-${themeColor.name} p-3"><h3 class="h6 my-0">${titleCase(themeColor.name)} with contrasting heading color and <a href="#top">link color</a></h3></div>`),
+  ...getData('grays').map((gray) => `<div class="text-bg-gray-${gray.name} p-3"><h3 class="h6 my-0">Gray ${gray.name} with contrasting heading color and <a href="#top">link color</a></h3></div>`)
+]} />
+
+## With components
+
+Use them in place of combined `.text-*` and `.bg-*` classes, like on [badges]([[docsref:/components/badge#background-colors]]):
+
+<Example code={`<span class="badge text-bg-saguaro">Saguaro</span>
+<span class="badge text-bg-rain">Rain</span>
+<span class="badge text-bg-brick">Brick</span>`} />
+
+Or on [cards]([[docsref:/components/card#background-and-color]]):
+
+<Example code={`<div class="card text-bg-caliche mb-3" style="max-width: 20rem;">
+    <div class="card-header">Header</div>
+    <div class="card-body">
+      <p class="card-text">Some quick example text to build on the card title and make up the bulk of the card’s content.</p>
+    </div>
+  </div>
+  <div class="card text-bg-sonoran-red mb-3" style="max-width: 20rem;">
+    <div class="card-header">Header</div>
+    <div class="card-body">
+      <p class="card-text">Some quick example text to build on the card title and make up the bulk of the card’s content.</p>
+    </div>
+  </div>`} />

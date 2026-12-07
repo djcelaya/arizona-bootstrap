@@ -1,0 +1,59 @@
+---
+import { getConfig } from '@libs/config'
+import { getVersionedDocsPath, isHomePath } from '@libs/path'
+import type { Layout } from '@libs/layout'
+import ArizonaStylesheets from '@components/head/ArizonaStylesheets.astro'
+import Stylesheet from '@components/head/Stylesheet.astro'
+import Favicons from '@components/head/Favicons.astro'
+
+interface Props {
+  description: string
+  direction?: 'rtl'
+  layout: Layout
+  robots: string | undefined
+  title: string
+}
+
+// Arizona Bootstrap: no social meta tags, as in `site/layouts/partials/header.html`.
+const { description, layout, robots, title } = Astro.props
+
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site)
+
+const isHome = isHomePath(Astro.url.pathname)
+const pageTitle = isHome
+  ? `${getConfig().title} · ${getConfig().subtitle}`
+  : `${title} · ${getConfig().title} v${getConfig().docs_version}`
+
+// Dynamic imports to avoid build-time processing
+const Scss = import.meta.env.PROD ? null : await import('@components/head/Scss.astro')
+const ScssProd = import.meta.env.PROD ? await import('@components/head/ScssProd.astro') : null
+---
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="description" content={description} />
+
+<meta name="author" content={getConfig().authors} />
+<meta name="generator" content={Astro.generator} />
+
+<link rel="canonical" href={canonicalUrl} />
+
+<title>{pageTitle}</title>
+
+{robots && <meta name="robots" content={robots} />}
+
+{getConfig().enable_color_mode_toggler && <script is:inline src={getVersionedDocsPath('assets/js/color-modes.js')} />}
+
+<ArizonaStylesheets />
+
+{import.meta.env.PROD && ScssProd && (
+  <Stylesheet layout={layout} />
+  <ScssProd.default />
+)}
+
+{!import.meta.env.PROD && Scss && (
+  <Scss.default />
+)}
+
+<Favicons />

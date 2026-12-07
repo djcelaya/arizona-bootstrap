@@ -1,0 +1,62 @@
+---
+import type { CollectionEntry } from 'astro:content'
+import { getConfig } from '@libs/config'
+import type { Layout } from '@libs/layout'
+import { getSitePath, getVersionedDocsPath, isHomePath } from '@libs/path'
+
+interface Props {
+  addedIn?: CollectionEntry<'docs'>['data']['added']
+  layout: Layout
+}
+
+const { layout } = Astro.props
+const { slug, version } = Astro.params
+
+const isHome = isHomePath(Astro.url.pathname)
+
+let versionsLink = ''
+
+if (layout === 'docs' && version === getConfig().docs_version) {
+  versionsLink = `${slug}/`
+} else if (layout === 'single' && Astro.url.pathname.startsWith(getVersionedDocsPath(''))) {
+  versionsLink = Astro.url.pathname.replace(getVersionedDocsPath(''), '')
+}
+
+// Arizona Bootstrap: as in `site/layouts/partials/docs-versions.html`, there are no links to older v5 releases, so the
+// `addedIn` prop isn't used.
+---
+
+<li class="nav-item dropdown">
+  <button
+    type="button"
+    class="btn btn-link nav-link py-2 px-0 px-lg-2 dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-expanded="false"
+    data-bs-display="static"
+  >
+    <span class="d-lg-none" aria-hidden="true">Arizona Bootstrap</span><span class="visually-hidden"
+      >Arizona Bootstrap&nbsp;</span
+    > v{
+      getConfig().docs_version
+    }
+    <span class="visually-hidden">(switch to other versions)</span>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><h6 class="dropdown-header">v5 releases</h6></li>
+    <li>
+      <a
+        class="dropdown-item d-flex align-items-center justify-content-between active"
+        aria-current="true"
+        href={isHome ? getSitePath('/') : getVersionedDocsPath(versionsLink)}
+      >
+        Latest ({getConfig().docs_version}.x)
+        <svg class="bi" aria-hidden="true"><use xlink:href="#check2"></use></svg>
+      </a>
+    </li>
+    <li><hr class="dropdown-divider" /></li>
+    <li><h6 class="dropdown-header">Previous releases</h6></li>
+    <li><a class="dropdown-item" href="https://review.digital.arizona.edu/arizona-bootstrap/2.x/">v2.x</a></li>
+    <li><hr class="dropdown-divider" /></li>
+    <li><a class="dropdown-item" href={`${getConfig().repo}/releases`}>All releases</a></li>
+  </ul>
+</li>

@@ -1,0 +1,61 @@
+# Config for the Astro docs site (site/astro.config.ts), read by
+# site/src/libs/config.ts. This mirrors Bootstrap's own config.yml, with
+# Arizona Bootstrap's values from hugo_template.yml.
+#
+# The same placeholders as hugo_template.yml, filled in the same way as
+# scripts/create-hugo-config.sh does, so there's one place to change:
+#   {{az_version}}        package.json `version` (or AZ_VERSION)
+#   {{az_short_version}}  package.json `config.version_short` (or AZ_SHORT_VERSION)
+#   {{az_site_base_url}}  AZ_SITE_BASE_URL (empty by default)
+# The host comes from AZ_SITE_HOST. The `cdn.*_hash` values are copied from
+# hugo_template.yml, where `npm run release-sri` updates them, so they stay in
+# one place too.
+
+title:                  "Arizona Bootstrap"
+baseURL:                "http://localhost"
+
+docsDir:                "site"
+
+subtitle:               "University of Arizona theme for Bootstrap."
+description:            "University of Arizona theme for Bootstrap."
+authors:                "Arizona Digital contributors"
+
+current_version:        "{{az_version}}"
+current_ruby_version:   "{{az_version}}"
+docs_version:           "{{az_short_version}}"
+rfs_version:            "v10.0.0"
+github_org:             "https://github.com/az-digital"
+repo:                   "https://github.com/az-digital/arizona-bootstrap"
+azdigital:              "https://digital.arizona.edu"
+az_quickstart:          "https://github.com/az-digital/az_quickstart"
+
+# Docs color mode controls (same meaning as in hugo_template.yml).
+color_mode:             "light"
+enable_color_mode_toggler: false
+
+download:
+  source:               "https://github.com/az-digital/arizona-bootstrap/archive/v{{az_version}}.zip"
+
+cdn:
+  # See https://www.srihash.org for info on how to generate the hashes
+  css:                  "https://cdn.digital.arizona.edu/lib/arizona-bootstrap/{{az_version}}/css/arizona-bootstrap.min.css"
+  css_hash:             "{{from_hugo_template}}"
+  js:                   "https://cdn.digital.arizona.edu/lib/arizona-bootstrap/{{az_version}}/js/arizona-bootstrap.min.js"
+  js_hash:              "{{from_hugo_template}}"
+  js_bundle:            "https://cdn.digital.arizona.edu/lib/arizona-bootstrap/{{az_version}}/js/arizona-bootstrap.bundle.min.js"
+  js_bundle_hash:       "{{from_hugo_template}}"
+  jquery:               "https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.slim.min.js"
+  jquery_hash:          "{{from_hugo_template}}"
+  popper:               "https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
+  popper_hash:          "{{from_hugo_template}}"
+  popper_esm:           "https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/esm/popper.min.js"
+
+icons:                  "{{az_site_base_url}}/docs/{{az_short_version}}/icons/"
+
+anchors:
+  min:                  2
+  max:                  5
+
+toc:
+  min:                  2
+  max:                  6

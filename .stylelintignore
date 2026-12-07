@@ -5,3 +5,8 @@
 /js/coverage/
 /scss/_design-tokens.scss
 /scss/_design-tokens-headings.scss
+/_site-astro/
+/site/dist/
+/site/public/
+/site/node_modules/
+/site/.astro/

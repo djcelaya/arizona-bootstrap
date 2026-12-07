@@ -204,7 +204,10 @@
     },
     {
       "files": [
-        "site/assets/js/**"
+        "site/assets/js/**",
+        "site/src/assets/application.js",
+        "site/src/assets/partials/*.js",
+        "site/src/assets/snippets.js"
       ],
       "parserOptions": {
         "sourceType": "module",
