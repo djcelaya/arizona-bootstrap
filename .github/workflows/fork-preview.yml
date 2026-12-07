@@ -7,7 +7,7 @@
 #
 #   https://<owner>.github.io/<repo>/<branch>/   (slashes in the name become -)
 #
-# The site root lists every published branch. Deleting a branch removes its
+# The site root redirects to main's preview. Deleting a branch removes its
 # folder. Opening a pull request posts the preview link on it.
 #
 # One-time setup in the fork: Settings > Pages > Build and deployment >
@@ -101,19 +101,21 @@ jobs:
           cd pages
           # Serve files as they are (no Jekyll processing).
           touch .nojekyll
-          # Root page: a list of every published branch.
-          {
-            echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
-            echo '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            echo "<title>${AZ_PAGES_REPO} branch previews</title></head><body>"
-            echo "<h1>${AZ_PAGES_REPO} branch previews</h1><ul>"
-            for dir in */; do
-              [ -d "$dir" ] || continue
-              name=${dir%/}
-              echo "<li><a href=\"${name}/\">${name}</a></li>"
-            done
-            echo '</ul></body></html>'
-          } > index.html
+          # Root page: send visitors to main's preview, the fork's current docs.
+          cat > index.html <<'HTML'
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <title>Redirecting to main</title>
+          <meta http-equiv="refresh" content="0; url=main/">
+          <link rel="canonical" href="main/">
+          </head>
+          <body>
+          <p>Redirecting to the <a href="main/">main branch preview</a>.</p>
+          </body>
+          </html>
+          HTML
 
           git add -A
           if git diff --cached --quiet; then
