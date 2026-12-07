@@ -3,7 +3,7 @@ import type { CollectionEntry } from 'astro:content'
 import { getConfig } from '@libs/config'
 import { getSitePath, getVersionedDocsPath } from '@libs/path'
 import type { Layout } from '@libs/layout'
-import BootstrapWhiteFillIcon from '@components/icons/BootstrapWhiteFillIcon.astro'
+import ArizonaBootstrapColorIcon from '@components/icons/ArizonaBootstrapColorIcon.astro'
 import GitHubIcon from '@components/icons/GitHubIcon.astro'
 import HamburgerIcon from '@components/icons/HamburgerIcon.astro'
 import LinkItem from '@components/header/LinkItem.astro'
@@ -41,7 +41,7 @@ const { addedIn, layout, title } = Astro.props
     {layout !== 'docs' && <div class="d-lg-none" style="width: 4.25rem;" />}
 
     <a class="navbar-brand p-0 me-0 me-lg-2" href={getSitePath('/')} aria-label="Bootstrap">
-      <BootstrapWhiteFillIcon class="d-block my-1" height={32} width={40} />
+      <ArizonaBootstrapColorIcon class="d-block my-1" height={34} width={34} />
     </a>
 
     <div class="d-flex">
@@ -80,12 +80,12 @@ const { addedIn, layout, title } = Astro.props
             Docs
           </LinkItem>
           <LinkItem active={title === 'Examples'} href={getVersionedDocsPath('examples/')} track>Examples</LinkItem>
-          <LinkItem href={getConfig().icons} target="_blank" rel="noopener" track>Icons</LinkItem>
+          <LinkItem href={getConfig().icons} track>Icons</LinkItem>
         </ul>
 
         <hr class="d-lg-none text-white-50" />
 
-        <ul class="navbar-nav flex-row flex-wrap ms-md-auto">
+        <ul class="navbar-nav flex-row flex-wrap ms-md-auto bd-navbar-nav">
           <LinkItem class="nav-link py-2 px-0 px-lg-2" href={getConfig().github_org} target="_blank" rel="noopener">
             <GitHubIcon class="navbar-nav-svg" height={16} width={16} />
             <small class="d-lg-none ms-2">GitHub</small>
@@ -97,14 +97,20 @@ const { addedIn, layout, title } = Astro.props
 
           <Versions layout={layout} addedIn={addedIn} />
 
-          <li class="nav-item py-2 py-lg-1 col-12 col-lg-auto">
-            <div class="vr d-none d-lg-flex h-100 mx-lg-2 text-white"></div>
-            <hr class="d-lg-none my-2 text-white-50" />
-          </li>
+          {
+            getConfig().enable_color_mode_toggler && (
+              <Fragment>
+                <li class="nav-item py-2 py-lg-1 col-12 col-lg-auto">
+                  <div class="vr d-none d-lg-flex h-100 mx-lg-2 text-white" />
+                  <hr class="d-lg-none my-2 text-white-50" />
+                </li>
 
-          <li class="nav-item dropdown">
-            <ThemeToggler layout={layout} />
-          </li>
+                <li class="nav-item dropdown">
+                  <ThemeToggler layout={layout} />
+                </li>
+              </Fragment>
+            )
+          }
         </ul>
       </div>
     </div>

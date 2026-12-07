@@ -21,8 +21,7 @@
     </tr>
     <tr>
       <th scope="row">3</th>
-      <td>John</td>
-      <td>Doe</td>
-      <td>@social</td>
+      <td colspan="2">Larry the Bird</td>
+      <td>@twitter</td>
     </tr>
   </tbody>

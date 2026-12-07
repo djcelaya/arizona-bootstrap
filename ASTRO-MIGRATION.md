@@ -107,7 +107,7 @@ The Astro site uses Bootstrap v5.3.8's layout from the first commit, so nothing 
 - Pages load Arizona's `dist/` CSS and JS, and the docs Sass uses Arizona's variables plus `_custom-docs.scss`. The bundle's `arizonaBootstrap` global is aliased to `bootstrap` for Bootstrap's docs scripts.
 - Removed, as in Arizona's Hugo docs: Algolia search (hidden, see "Search"), StackBlitz, Carbon ads, Fathom analytics, Bootstrap-only links, and the pages Arizona doesn't have (`about/brand`, `about/team`, `about/translations`, `extend/icons`, and the `best-practices`, `parcel`, `rtl`, `vite` and `webpack` guides).
 - **Base path:** `AZ_SITE_HOST` and `AZ_SITE_BASE_URL` work like they do for Hugo. `getBasePath()` sets Astro's `base`, `getVersionedDocsPath()` (and so `[[docsref:]]`) includes it, and a new `getSitePath()` handles other root links. Content links written as `/docs/[[config:docs_version]]/...` became `[[docsref:...]]`. A build under `/arizona-bootstrap/<branch>` crawled with linkinator has no broken links besides upstream placeholders (`href="/"` in example markup, `localhost:9001` in `contribute`).
-- **Temporary, until the content port:** the sidebar and examples list skip entries in the shared `site/data/*.yml` that have no Astro page yet. `config.yml` has a few Bootstrap placeholder values that unported pages still read. Unported pages still read Bootstrap's own Sass and JS from `node_modules/bootstrap/`. Content, layouts and the home page are still Bootstrap's.
+- **Temporary, until the content port:** the sidebar and examples list skip entries in the shared `site/data/*.yml` that have no Astro page yet. `config.yml` has a few Bootstrap placeholder values that unported pages still read. Unported pages still read Bootstrap's own Sass and JS from `node_modules/bootstrap/`. Content is still Bootstrap's (layouts and the home page are ported in step 4).
 - Static files stay in Hugo's `site/static/docs/5.3/`. A helper maps Bootstrap's `docs/[version]` paths to it, so Hugo needs no mount change.
 - PostCSS config is inline in `astro.config.ts`, so no `site/postcss.config.cjs` can affect Hugo's PostCSS step.
 
@@ -122,6 +122,34 @@ The Astro site uses Bootstrap v5.3.8's layout from the first commit, so nothing 
   - `example` without StackBlitz was done in step 2. `alert` is unused and not ported. Arizona's callout partials only differ from Bootstrap's to get the base path, which `[[docsref:]]` now handles.
 - **Still Bootstrap placeholders** (for unported pages): `blog`, `x`, `download.dist`, `download.dist_examples`, `cdn.css_rtl*`, and `icons`, which links to Bootstrap Icons until Arizona's icons page is ported.
 - Inline shortcodes that read Arizona data (`colors`, `contrast`, `border` and so on) are rewritten as MDX with their pages, in step 5.
+
+## Step 4: layouts and partials (done)
+
+- **Shared chrome**, ported from Arizona's Hugo partials:
+  - Navbar: Arizona brand icon, Icons link in the same tab, `bd-navbar-nav` on both lists.
+  - Versions menu: Latest, v2.x and All releases (on GitHub). No links to Bootstrap's own versions.
+  - Footer: Arizona's text, links and cactus icon.
+  - Favicons: theme color `#850000`.
+  - Every layout loads Material Symbols, az-icons and Typekit, through a new `ArizonaStylesheets.astro`.
+  - The two Arizona SVG icons used here are now Astro components. The other Arizona icon partials come with the pages that use them.
+- **Color mode:** `<html data-bs-theme>` comes from `color_mode`. `color-modes.js` and the theme toggler (navbar and examples) are only included when `enable_color_mode_toggler` is on, as in Hugo. The examples toggler button is `btn-red`.
+- **Layouts:**
+  - No Carbon ads.
+  - The examples page has no "Download examples" button, and its source button is `btn-outline-blue`.
+  - No social meta tags, since Arizona's Hugo header has none.
+  - Docs pages always have a source file in Astro, so "View on GitHub" needs no check.
+- **Home:**
+  - Masthead with the Arizona logo, heading, lead, a `btn-bd-red` button, and "All releases" on GitHub.
+  - Red and tinta accents in the sections.
+  - No Icons section, and no bundler guides in Get started (those pages were removed in step 2).
+- **Docs Sass:** Arizona's changes to the docs partials (masthead, navbar, content, colors, component examples, scrolling, variables) were applied on top of Bootstrap v5.3.8's copies. The unused `_ads.scss` and `_search.scss` are gone.
+- **Table content:** the shared `<Table>` rows use Arizona's "Larry the Bird" row.
+- **Fix:** with a base path, Astro gives the home page's pathname without a trailing slash, so the home title and the versions menu didn't treat it as home. `isHomePath()` now ignores the trailing slash.
+- **Checks:**
+  - Home, docs, examples and single pages have the same navbar, footer, `<title>`, theme color, stylesheets and color mode setup as Hugo, built under a base path. The one exception is the intro page's title, which comes from its content (step 5).
+  - Linkinator under the prefix finds only the upstream placeholders.
+  - The browser console is clean.
+- Arizona's `about` layout and `docs-sidebar-about` aren't ported, because no Hugo page uses them.
 
 ## Proposed order
 

@@ -28,6 +28,12 @@ export function getSitePath(sitePath: string): string {
   return `${getBasePath()}/${sitePath.replace(/^\//, '')}`
 }
 
+// Arizona Bootstrap: whether a URL path is the site's home page. With a base path, Astro gives the home page's
+// pathname without a trailing slash (`/base` rather than `/base/`), so compare without it.
+export function isHomePath(pathname: string): boolean {
+  return pathname.replace(/\/$/, '') === getSitePath('/').replace(/\/$/, '')
+}
+
 // Arizona Bootstrap: the file system path of a static file referenced as `/docs/[version]/...`. While Hugo and Astro
 // share `site/static/`, the versioned folder keeps Hugo's name (`docs/5.3`) instead of Bootstrap's `docs/[version]`.
 export function getStaticVersionedFsPath(staticPath: string): string {

@@ -1,7 +1,9 @@
 ---
-import BootstrapWhiteFillIcon from '@components/icons/BootstrapWhiteFillIcon.astro'
+import ArizonaBootstrapBlackBackgroundSolidCactusIcon from '@components/icons/ArizonaBootstrapBlackBackgroundSolidCactusIcon.astro'
 import { getConfig } from '@libs/config'
 import { getSitePath, getVersionedDocsPath } from '@libs/path'
+
+// Arizona Bootstrap: ported from `site/layouts/partials/footer.html`.
 ---
 
 <footer class="bd-footer py-4 py-md-5 mt-5 bg-body-tertiary">
@@ -13,12 +15,19 @@ import { getSitePath, getVersionedDocsPath } from '@libs/path'
           href={getSitePath('/')}
           aria-label="Bootstrap"
         >
-          <BootstrapWhiteFillIcon class="d-block me-2" height={32} width={40} />
-          <span class="fs-5">Bootstrap</span>
+          <ArizonaBootstrapBlackBackgroundSolidCactusIcon class="d-block me-2" height={35} width={35} />
+          <span class="fs-5">Arizona Bootstrap</span>
         </a>
         <ul class="list-unstyled small">
           <li class="mb-2">
-            Designed and built by Arizona Digital with the help of <a href={`${getConfig().repo}/graphs/contributors`}>our contributors</a>.
+            Arizona Bootstrap is &copy; 2025 The Arizona Board of Regents on behalf of <a href="https://www.arizona.edu/"
+              >The University of Arizona</a
+            >.
+          </li>
+          <li class="mb-2">
+            Designed and built by members of the <a href="https://github.com/orgs/az-digital/people"
+              >Arizona Digital team</a
+            >.
           </li>
           <li class="mb-2">
             Code licensed <a href={`${getConfig().repo}/blob/main/LICENSE`} target="_blank" rel="license noopener"
@@ -35,48 +44,31 @@ import { getSitePath, getVersionedDocsPath } from '@libs/path'
         <ul class="list-unstyled">
           <li class="mb-2"><a href={getSitePath('/')}>Home</a></li>
           <li class="mb-2"><a href={getVersionedDocsPath('/')}>Docs</a></li>
-          <li class="mb-2"><a href={getVersionedDocsPath('examples')}>Examples</a></li>
+          <li class="mb-2"><a href={getVersionedDocsPath('examples/')}>Examples</a></li>
         </ul>
       </div>
       <div class="col-6 col-lg-2 mb-3">
         <h5>Guides</h5>
         <ul class="list-unstyled">
-          <li class="mb-2"><a href={getVersionedDocsPath('getting-started')}>Getting started</a></li>
-          <li class="mb-2"><a href={getVersionedDocsPath('examples/starter-template')}>Starter template</a></li>
+          <li class="mb-2"><a href={getVersionedDocsPath('getting-started/')}>Getting started</a></li>
+          <li class="mb-2"><a href={getVersionedDocsPath('examples/starter-template/')}>Starter template</a></li>
         </ul>
       </div>
       <div class="col-6 col-lg-2 mb-3">
         <h5>Projects</h5>
         <ul class="list-unstyled">
+          <li class="mb-2"><a href={getConfig().repo} target="_blank" rel="noopener">Arizona Bootstrap 5</a></li>
           <li class="mb-2">
-            <a href={`${getConfig().github_org}/bootstrap`} target="_blank" rel="noopener">Bootstrap 5</a>
-          </li>
-          <li class="mb-2">
-            <a href={`${getConfig().github_org}/bootstrap/tree/v4-dev`} target="_blank" rel="noopener">Bootstrap 4</a>
-          </li>
-          <li class="mb-2"><a href={`${getConfig().github_org}/icons`} target="_blank" rel="noopener">Icons</a></li>
-          <li class="mb-2"><a href={`${getConfig().github_org}/rfs`} target="_blank" rel="noopener">RFS</a></li>
-          <li class="mb-2">
-            <a href={`${getConfig().github_org}/examples`} target="_blank" rel="noopener">Examples repo</a>
+            <a href={`${getConfig().repo}/tree/2.x`} target="_blank" rel="noopener">Arizona Bootstrap 2</a>
           </li>
         </ul>
       </div>
       <div class="col-6 col-lg-2 mb-3">
         <h5>Community</h5>
         <ul class="list-unstyled">
+          <li class="mb-2"><a href={`${getConfig().repo}/issues`} target="_blank" rel="noopener">Issues</a></li>
           <li class="mb-2">
-            <a href={`${getConfig().github_org}/bootstrap/issues`} target="_blank" rel="noopener">Issues</a>
-          </li>
-          <li class="mb-2">
-            <a href={`${getConfig().github_org}/bootstrap/discussions`} target="_blank" rel="noopener">Discussions</a>
-          </li>
-          <li class="mb-2">
-            <a href="https://github.com/sponsors/twbs" target="_blank" rel="noopener">Corporate sponsors</a>
-          </li>
-          <li class="mb-2">
-            <a href="https://stackoverflow.com/questions/tagged/bootstrap-5" target="_blank" rel="noopener"
-              >Stack Overflow</a
-            >
+            <a href={`${getConfig().repo}/discussions`} target="_blank" rel="noopener">Discussions</a>
           </li>
         </ul>
       </div>

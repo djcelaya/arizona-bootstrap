@@ -170,3 +170,144 @@
     margin: 0;
   }
 }
+
+// Arizona Bootstrap: color swatches from `site/assets/scss/_colors.scss`.
+.bd-bougainvillea-100 { color: color-contrast($bougainvillea-100); background-color: $bougainvillea-100; }
+.bd-bougainvillea-200 { color: color-contrast($bougainvillea-200); background-color: $bougainvillea-200; }
+.bd-bougainvillea-300 { color: color-contrast($bougainvillea-300); background-color: $bougainvillea-300; }
+.bd-bougainvillea-400 { color: color-contrast($bougainvillea-400); background-color: $bougainvillea-400; }
+.bd-bougainvillea-500 { color: color-contrast($bougainvillea-500); background-color: $bougainvillea-500; }
+.bd-bougainvillea-600 { color: color-contrast($bougainvillea-600); background-color: $bougainvillea-600; }
+.bd-bougainvillea-700 { color: color-contrast($bougainvillea-700); background-color: $bougainvillea-700; }
+.bd-bougainvillea-800 { color: color-contrast($bougainvillea-800); background-color: $bougainvillea-800; }
+.bd-bougainvillea-900 { color: color-contrast($bougainvillea-900); background-color: $bougainvillea-900; }
+
+.bd-sonoran-red-100 { color: color-contrast($sonoran-red-100); background-color: $sonoran-red-100; }
+.bd-sonoran-red-200 { color: color-contrast($sonoran-red-200); background-color: $sonoran-red-200; }
+.bd-sonoran-red-300 { color: color-contrast($sonoran-red-300); background-color: $sonoran-red-300; }
+.bd-sonoran-red-400 { color: color-contrast($sonoran-red-400); background-color: $sonoran-red-400; }
+.bd-sonoran-red-500 { color: color-contrast($sonoran-red-500); background-color: $sonoran-red-500; }
+.bd-sonoran-red-600 { color: color-contrast($sonoran-red-600); background-color: $sonoran-red-600; }
+.bd-sonoran-red-700 { color: color-contrast($sonoran-red-700); background-color: $sonoran-red-700; }
+.bd-sonoran-red-800 { color: color-contrast($sonoran-red-800); background-color: $sonoran-red-800; }
+.bd-sonoran-red-900 { color: color-contrast($sonoran-red-900); background-color: $sonoran-red-900; }
+
+.bd-rain-100 { color: color-contrast($rain-100); background-color: $rain-100; }
+.bd-rain-200 { color: color-contrast($rain-200); background-color: $rain-200; }
+.bd-rain-300 { color: color-contrast($rain-300); background-color: $rain-300; }
+.bd-rain-400 { color: color-contrast($rain-400); background-color: $rain-400; }
+.bd-rain-500 { color: color-contrast($rain-500); background-color: $rain-500; }
+.bd-rain-600 { color: color-contrast($rain-600); background-color: $rain-600; }
+.bd-rain-700 { color: color-contrast($rain-700); background-color: $rain-700; }
+.bd-rain-800 { color: color-contrast($rain-800); background-color: $rain-800; }
+.bd-rain-900 { color: color-contrast($rain-900); background-color: $rain-900; }
+
+.bd-arroyo-blue-100 { color: color-contrast($arroyo-blue-100); background-color: $arroyo-blue-100; }
+.bd-arroyo-blue-200 { color: color-contrast($arroyo-blue-200); background-color: $arroyo-blue-200; }
+.bd-arroyo-blue-300 { color: color-contrast($arroyo-blue-300); background-color: $arroyo-blue-300; }
+.bd-arroyo-blue-400 { color: color-contrast($arroyo-blue-400); background-color: $arroyo-blue-400; }
+.bd-arroyo-blue-500 { color: color-contrast($arroyo-blue-500); background-color: $arroyo-blue-500; }
+.bd-arroyo-blue-600 { color: color-contrast($arroyo-blue-600); background-color: $arroyo-blue-600; }
+.bd-arroyo-blue-700 { color: color-contrast($arroyo-blue-700); background-color: $arroyo-blue-700; }
+.bd-arroyo-blue-800 { color: color-contrast($arroyo-blue-800); background-color: $arroyo-blue-800; }
+.bd-arroyo-blue-900 { color: color-contrast($arroyo-blue-900); background-color: $arroyo-blue-900; }
+
+.bd-azurite-100 { color: color-contrast($azurite-100); background-color: $azurite-100; }
+.bd-azurite-200 { color: color-contrast($azurite-200); background-color: $azurite-200; }
+.bd-azurite-300 { color: color-contrast($azurite-300); background-color: $azurite-300; }
+.bd-azurite-400 { color: color-contrast($azurite-400); background-color: $azurite-400; }
+.bd-azurite-500 { color: color-contrast($azurite-500); background-color: $azurite-500; }
+.bd-azurite-600 { color: color-contrast($azurite-600); background-color: $azurite-600; }
+.bd-azurite-700 { color: color-contrast($azurite-700); background-color: $azurite-700; }
+.bd-azurite-800 { color: color-contrast($azurite-800); background-color: $azurite-800; }
+.bd-azurite-900 { color: color-contrast($azurite-900); background-color: $azurite-900; }
+
+.bd-tinta-100 { color: color-contrast($tinta-100); background-color: $tinta-100; }
+.bd-tinta-200 { color: color-contrast($tinta-200); background-color: $tinta-200; }
+.bd-tinta-300 { color: color-contrast($tinta-300); background-color: $tinta-300; }
+.bd-tinta-400 { color: color-contrast($tinta-400); background-color: $tinta-400; }
+.bd-tinta-500 { color: color-contrast($tinta-500); background-color: $tinta-500; }
+.bd-tinta-600 { color: color-contrast($tinta-600); background-color: $tinta-600; }
+.bd-tinta-700 { color: color-contrast($tinta-700); background-color: $tinta-700; }
+.bd-tinta-800 { color: color-contrast($tinta-800); background-color: $tinta-800; }
+.bd-tinta-900 { color: color-contrast($tinta-900); background-color: $tinta-900; }
+
+.bd-cloud-100 { color: color-contrast($cloud-100); background-color: $cloud-100; }
+.bd-cloud-200 { color: color-contrast($cloud-200); background-color: $cloud-200; }
+.bd-cloud-300 { color: color-contrast($cloud-300); background-color: $cloud-300; }
+.bd-cloud-400 { color: color-contrast($cloud-400); background-color: $cloud-400; }
+.bd-cloud-500 { color: color-contrast($cloud-500); background-color: $cloud-500; }
+.bd-cloud-600 { color: color-contrast($cloud-600); background-color: $cloud-600; }
+.bd-cloud-700 { color: color-contrast($cloud-700); background-color: $cloud-700; }
+.bd-cloud-800 { color: color-contrast($cloud-800); background-color: $cloud-800; }
+.bd-cloud-900 { color: color-contrast($cloud-900); background-color: $cloud-900; }
+
+.bd-caliche-100 { color: color-contrast($caliche-100); background-color: $caliche-100; }
+.bd-caliche-200 { color: color-contrast($caliche-200); background-color: $caliche-200; }
+.bd-caliche-300 { color: color-contrast($caliche-300); background-color: $caliche-300; }
+.bd-caliche-400 { color: color-contrast($caliche-400); background-color: $caliche-400; }
+.bd-caliche-500 { color: color-contrast($caliche-500); background-color: $caliche-500; }
+.bd-caliche-600 { color: color-contrast($caliche-600); background-color: $caliche-600; }
+.bd-caliche-700 { color: color-contrast($caliche-700); background-color: $caliche-700; }
+.bd-caliche-800 { color: color-contrast($caliche-800); background-color: $caliche-800; }
+.bd-caliche-900 { color: color-contrast($caliche-900); background-color: $caliche-900; }
+
+.bd-saguaro-100 { color: color-contrast($saguaro-100); background-color: $saguaro-100; }
+.bd-saguaro-200 { color: color-contrast($saguaro-200); background-color: $saguaro-200; }
+.bd-saguaro-300 { color: color-contrast($saguaro-300); background-color: $saguaro-300; }
+.bd-saguaro-400 { color: color-contrast($saguaro-400); background-color: $saguaro-400; }
+.bd-saguaro-500 { color: color-contrast($saguaro-500); background-color: $saguaro-500; }
+.bd-saguaro-600 { color: color-contrast($saguaro-600); background-color: $saguaro-600; }
+.bd-saguaro-700 { color: color-contrast($saguaro-700); background-color: $saguaro-700; }
+.bd-saguaro-800 { color: color-contrast($saguaro-800); background-color: $saguaro-800; }
+.bd-saguaro-900 { color: color-contrast($saguaro-900); background-color: $saguaro-900; }
+
+.bd-shade-100 { color: color-contrast($shade-100); background-color: $shade-100; }
+.bd-shade-200 { color: color-contrast($shade-200); background-color: $shade-200; }
+.bd-shade-300 { color: color-contrast($shade-300); background-color: $shade-300; }
+.bd-shade-400 { color: color-contrast($shade-400); background-color: $shade-400; }
+.bd-shade-500 { color: color-contrast($shade-500); background-color: $shade-500; }
+.bd-shade-600 { color: color-contrast($shade-600); background-color: $shade-600; }
+.bd-shade-700 { color: color-contrast($shade-700); background-color: $shade-700; }
+.bd-shade-800 { color: color-contrast($shade-800); background-color: $shade-800; }
+.bd-shade-900 { color: color-contrast($shade-900); background-color: $shade-900; }
+
+.bd-silver-100 { color: color-contrast($silver-100); background-color: $silver-100; }
+.bd-silver-200 { color: color-contrast($silver-200); background-color: $silver-200; }
+.bd-silver-300 { color: color-contrast($silver-300); background-color: $silver-300; }
+.bd-silver-400 { color: color-contrast($silver-400); background-color: $silver-400; }
+.bd-silver-500 { color: color-contrast($silver-500); background-color: $silver-500; }
+.bd-silver-600 { color: color-contrast($silver-600); background-color: $silver-600; }
+.bd-silver-700 { color: color-contrast($silver-700); background-color: $silver-700; }
+.bd-silver-800 { color: color-contrast($silver-800); background-color: $silver-800; }
+.bd-silver-900 { color: color-contrast($silver-900); background-color: $silver-900; }
+
+.bd-brick-100 { color: color-contrast($brick-100); background-color: $brick-100; }
+.bd-brick-200 { color: color-contrast($brick-200); background-color: $brick-200; }
+.bd-brick-300 { color: color-contrast($brick-300); background-color: $brick-300; }
+.bd-brick-400 { color: color-contrast($brick-400); background-color: $brick-400; }
+.bd-brick-500 { color: color-contrast($brick-500); background-color: $brick-500; }
+.bd-brick-600 { color: color-contrast($brick-600); background-color: $brick-600; }
+.bd-brick-700 { color: color-contrast($brick-700); background-color: $brick-700; }
+.bd-brick-800 { color: color-contrast($brick-800); background-color: $brick-800; }
+.bd-brick-900 { color: color-contrast($brick-900); background-color: $brick-900; }
+
+.bd-ash-100 { color: color-contrast($ash-100); background-color: $ash-100; }
+.bd-ash-200 { color: color-contrast($ash-200); background-color: $ash-200; }
+.bd-ash-300 { color: color-contrast($ash-300); background-color: $ash-300; }
+.bd-ash-400 { color: color-contrast($ash-400); background-color: $ash-400; }
+.bd-ash-500 { color: color-contrast($ash-500); background-color: $ash-500; }
+.bd-ash-600 { color: color-contrast($ash-600); background-color: $ash-600; }
+.bd-ash-700 { color: color-contrast($ash-700); background-color: $ash-700; }
+.bd-ash-800 { color: color-contrast($ash-800); background-color: $ash-800; }
+.bd-ash-900 { color: color-contrast($ash-900); background-color: $ash-900; }
+
+.bd-sage-100 { color: color-contrast($sage-100); background-color: $sage-100; }
+.bd-sage-200 { color: color-contrast($sage-200); background-color: $sage-200; }
+.bd-sage-300 { color: color-contrast($sage-300); background-color: $sage-300; }
+.bd-sage-400 { color: color-contrast($sage-400); background-color: $sage-400; }
+.bd-sage-500 { color: color-contrast($sage-500); background-color: $sage-500; }
+.bd-sage-600 { color: color-contrast($sage-600); background-color: $sage-600; }
+.bd-sage-700 { color: color-contrast($sage-700); background-color: $sage-700; }
+.bd-sage-800 { color: color-contrast($sage-800); background-color: $sage-800; }
+.bd-sage-900 { color: color-contrast($sage-900); background-color: $sage-900; }

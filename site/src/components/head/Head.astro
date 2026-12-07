@@ -1,25 +1,25 @@
 ---
 import { getConfig } from '@libs/config'
-import { getSitePath, getVersionedDocsPath } from '@libs/path'
+import { getVersionedDocsPath, isHomePath } from '@libs/path'
 import type { Layout } from '@libs/layout'
+import ArizonaStylesheets from '@components/head/ArizonaStylesheets.astro'
 import Stylesheet from '@components/head/Stylesheet.astro'
 import Favicons from '@components/head/Favicons.astro'
-import Social from '@components/head/Social.astro'
 
 interface Props {
   description: string
   direction?: 'rtl'
   layout: Layout
   robots: string | undefined
-  thumbnail: string
   title: string
 }
 
-const { description, direction, layout, robots, thumbnail, title } = Astro.props
+// Arizona Bootstrap: no social meta tags, as in `site/layouts/partials/header.html`.
+const { description, layout, robots, title } = Astro.props
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site)
 
-const isHome = Astro.url.pathname === getSitePath('/')
+const isHome = isHomePath(Astro.url.pathname)
 const pageTitle = isHome
   ? `${getConfig().title} · ${getConfig().subtitle}`
   : `${title} · ${getConfig().title} v${getConfig().docs_version}`
@@ -43,7 +43,9 @@ const ScssProd = import.meta.env.PROD ? await import('@components/head/ScssProd.
 
 {robots && <meta name="robots" content={robots} />}
 
-<script is:inline src={getVersionedDocsPath('assets/js/color-modes.js')}></script>
+{getConfig().enable_color_mode_toggler && <script is:inline src={getVersionedDocsPath('assets/js/color-modes.js')} />}
+
+<ArizonaStylesheets />
 
 {import.meta.env.PROD && ScssProd && (
   <Stylesheet layout={layout} />
@@ -55,4 +57,3 @@ const ScssProd = import.meta.env.PROD ? await import('@components/head/ScssProd.
 )}
 
 <Favicons />
-<Social description={description} layout={layout} thumbnail={thumbnail} title={title} />

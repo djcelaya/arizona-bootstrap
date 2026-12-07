@@ -10,4 +10,5 @@
 /_site-astro/
 /site/dist/
 /site/public/
+/site/node_modules/
 /site/.astro/

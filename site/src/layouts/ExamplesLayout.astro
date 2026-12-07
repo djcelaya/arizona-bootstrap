@@ -4,6 +4,7 @@ import { getVersionedBsJsProps } from '@libs/bootstrap'
 import { getConfig } from '@libs/config'
 import type { ExampleFrontmatter } from '@libs/examples'
 import { getVersionedDocsPath } from '@libs/path'
+import ArizonaStylesheets from '@components/head/ArizonaStylesheets.astro'
 import Stylesheet from '@components/head/Stylesheet.astro'
 import Favicons from '@components/head/Favicons.astro'
 import ThemeToggler from '@layouts/partials/ThemeToggler.astro'
@@ -20,7 +21,7 @@ const htmlProps: HTMLAttributes<'html'> = direction === 'rtl' ? { lang: 'ar', di
 ---
 
 <!DOCTYPE html>
-<html {...htmlProps} class:list={html_class} data-bs-theme="auto">
+<html {...htmlProps} class:list={html_class} data-bs-theme={getConfig().color_mode}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -31,8 +32,9 @@ const htmlProps: HTMLAttributes<'html'> = direction === 'rtl' ? { lang: 'ar', di
 
     <link rel="canonical" href={canonicalUrl} />
 
-    <script is:inline src={getVersionedDocsPath('assets/js/color-modes.js')}></script>
+    {getConfig().enable_color_mode_toggler && <script is:inline src={getVersionedDocsPath('assets/js/color-modes.js')} />}
 
+    <ArizonaStylesheets />
     <Stylesheet direction={direction} layout="examples" />
     <Favicons />
 
@@ -125,9 +127,13 @@ const htmlProps: HTMLAttributes<'html'> = direction === 'rtl' ? { lang: 'ar', di
   <body class:list={body_class}>
     <Icons />
 
-    <div class="dropdown position-fixed bottom-0 end-0 mb-3 me-3 bd-mode-toggle">
-      <ThemeToggler layout="examples" />
-    </div>
+    {
+      getConfig().enable_color_mode_toggler && (
+        <div class="dropdown position-fixed bottom-0 end-0 mb-3 me-3 bd-mode-toggle">
+          <ThemeToggler layout="examples" />
+        </div>
+      )
+    }
 
     <slot />
 

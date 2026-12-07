@@ -58,3 +58,4 @@ Thumbs.db
 /site/dist/
 /site/.astro/
 /site/public/
+/site/node_modules/
