@@ -45,6 +45,8 @@ export function stripMarkdown(str: string) {
 
 export function processMarkdownToHtml(markdown: string): string {
   // Use remark to process markdown to HTML
-  const result = remark().use(remarkHtml).processSync(markdown)
+  // Arizona Bootstrap: keep inline HTML (e.g. the "Custom Arizona Bootstrap Component" badge in page descriptions), like
+  // Hugo's `markdownify`. The input is our own front matter, so it doesn't need sanitizing.
+  const result = remark().use(remarkHtml, { sanitize: false }).processSync(markdown)
   return result.toString()
 }

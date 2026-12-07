@@ -21,6 +21,12 @@
 #
 # PRs that can't change anything visual skip the comparison and say so.
 #
+# Branches that have the Astro docs site (site/astro.config.ts) also get a
+# second comparison, Hugo against Astro from the same PR (`fork-vr.sh
+# --astro`), with its own comment and report at
+# https://<owner>.github.io/<repo>/vr-astro/<branch>/. It tracks how close the
+# Astro migration is to Hugo; on other branches it does nothing.
+#
 # Every job is skipped outside forks, so this never runs in az-digital.
 name: Visual regression
 on:
@@ -45,7 +51,7 @@ env:
 
 jobs:
   compare:
-    name: Compare docs screenshots with base
+    name: ${{ matrix.name }}
     # Only PRs from branches in this repository: the job publishes to
     # gh-pages and comments, which other forks' PRs can't be trusted to do.
     if: >-
@@ -54,10 +60,23 @@ jobs:
       && (github.event.action != 'edited' || github.event.changes.base)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: base
+            name: Compare docs screenshots with base
+            report_dir: vr-reports
+            marker: fork-visual-regression
+          - mode: astro
+            name: Compare Hugo and Astro docs screenshots
+            report_dir: vr-astro
+            marker: fork-visual-regression-astro
     permissions:
       contents: write
       pull-requests: write
     env:
+      MODE: ${{ matrix.mode }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
     steps:
@@ -72,10 +91,19 @@ jobs:
         run: |
           slug=$(printf '%s' "$HEAD_REF" | sed -e 's#[^A-Za-z0-9._-]#-#g')
           echo "slug=${slug}" >> "$GITHUB_OUTPUT"
+          # The Hugo-vs-Astro comparison only means something where the
+          # Astro site exists; elsewhere it stops here, silently.
+          if [ "$MODE" = astro ] && [ ! -f site/astro.config.ts ]; then
+            echo "active=false" >> "$GITHUB_OUTPUT"
+            echo "visual=false" >> "$GITHUB_OUTPUT"
+            echo "This branch has no Astro docs site; nothing to compare."
+            exit 0
+          fi
+          echo "active=true" >> "$GITHUB_OUTPUT"
           changed=$(git diff --name-only "$BASE_SHA" HEAD)
           printf 'Files changed by this PR:\n%s\n' "$changed"
           # Anything that feeds the CSS, JS or docs build.
-          if printf '%s\n' "$changed" | grep -qE '^(scss|js|site|build|dist)/|^(package\.json|package-lock\.json|hugo_template\.yml)$|^scripts/create-hugo-config\.sh$|^fork-vr/|^playwright\.fork-vr\.config\.ts$|^scripts/fork-vr|^\.github/workflows/fork-visual-regression\.yml$'; then
+          if printf '%s\n' "$changed" | grep -qE '^(scss|js|site|build|dist)/|^(package\.json|package-lock\.json|hugo_template\.yml|config\.yml)$|^scripts/create-hugo-config\.sh$|^fork-vr/|^playwright\.fork-vr\.config\.ts$|^scripts/fork-vr|^\.github/workflows/fork-visual-regression\.yml$'; then
             echo "visual=true" >> "$GITHUB_OUTPUT"
           else
             echo "visual=false" >> "$GITHUB_OUTPUT"
@@ -98,7 +126,11 @@ jobs:
         if: steps.scope.outputs.visual == 'true'
         run: |
           set +e
-          scripts/fork-vr.sh --base "$BASE_SHA"
+          if [ "$MODE" = astro ]; then
+            scripts/fork-vr.sh --astro
+          else
+            scripts/fork-vr.sh --base "$BASE_SHA"
+          fi
           status=$?
           set -e
           echo "status=${status}" >> "$GITHUB_OUTPUT"
@@ -106,12 +138,13 @@ jobs:
             echo "summary=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Publish or remove the report on GitHub Pages
-        if: always() && steps.scope.outcome == 'success'
+        if: always() && steps.scope.outcome == 'success' && steps.scope.outputs.active == 'true'
         env:
           SLUG: ${{ steps.scope.outputs.slug }}
           HAS_SUMMARY: ${{ steps.vr.outputs.summary }}
+          REPORT_DIR: ${{ matrix.report_dir }}
         run: |
-          report="vr-reports/${SLUG}"
+          report="${REPORT_DIR}/${SLUG}"
           publish=false
           if [ "$HAS_SUMMARY" = 'true' ] && [ -d .vr-baselines/report ]; then
             publish=$(node -e '
@@ -129,21 +162,25 @@ jobs:
               remove "$report"
           fi
       - name: Comment the result on the pull request
-        if: always() && steps.scope.outcome == 'success'
+        if: always() && steps.scope.outcome == 'success' && steps.scope.outputs.active == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
+          MARKER: ${{ matrix.marker }}
           VISUAL: ${{ steps.scope.outputs.visual }}
           VR_STATUS: ${{ steps.vr.outputs.status }}
           SLUG: ${{ steps.scope.outputs.slug }}
         with:
           script: |
             const fs = require('fs');
-            const marker = '<!-- fork-visual-regression -->';
+            const marker = `<!-- ${process.env.MARKER} -->`;
+            const astro = process.env.MODE === 'astro';
             const pr = context.payload.pull_request;
             const sha = pr.head.sha.slice(0, 7);
-            const base = pr.base.ref;
+            // In Astro mode "before" is this PR's Hugo build, "after" its Astro build.
+            const base = astro ? 'Hugo' : pr.base.ref;
+            const title = astro ? 'Hugo vs Astro' : 'Visual regression';
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const preview = `${process.env.AZ_PAGES_HOST}/${process.env.AZ_PAGES_REPO}/${process.env.SLUG}`;
+            const preview = `${process.env.AZ_PAGES_HOST}/${process.env.AZ_PAGES_REPO}/${process.env.SLUG}${astro ? '/astro' : ''}`;
             const max = 25;
             const list = (pages, link) => pages.slice(0, max)
               .map((p) => (link ? `- [\`${p}\`](${preview}${p}/)` : `- \`${p}\``))
@@ -152,18 +189,18 @@ jobs:
 
             const parts = [];
             if (process.env.VISUAL !== 'true') {
-              parts.push(`**Visual regression:** skipped for ${sha}. This PR changes no file that affects the docs' appearance.`);
+              parts.push(`**${title}:** skipped for ${sha}. This PR changes no file that affects the docs' appearance.`);
             } else if (!fs.existsSync('.vr-baselines/summary.json')) {
-              parts.push(`**Visual regression:** ❌ the comparison didn't finish for ${sha}. See the [run log](${runUrl}).`);
+              parts.push(`**${title}:** ❌ the comparison didn't finish for ${sha}. See the [run log](${runUrl}).`);
             } else {
               const s = JSON.parse(fs.readFileSync('.vr-baselines/summary.json', 'utf8'));
               const reportUrl = process.env.VR_REPORT_URL;
               const report = reportUrl ? ` Before, after and diff images: [visual regression report](${reportUrl}).` : '';
               if (s.changed.length + s.unstable.length + s.errors.length === 0) {
-                parts.push(`**Visual regression:** ✅ no visual changes in ${s.compared} pages compared with \`${base}\` (${sha}).`);
+                parts.push(`**${title}:** ✅ no visual changes in ${s.compared} pages compared with \`${base}\` (${sha}).`);
               } else {
                 const icon = s.errors.length ? '❌' : '🔍';
-                parts.push(`**Visual regression:** ${icon} ${s.changed.length} of ${s.compared} pages look different from \`${base}\` (${sha}).${report}`);
+                parts.push(`**${title}:** ${icon} ${s.changed.length} of ${s.compared} pages look different from \`${base}\` (${sha}).${report}`);
               }
               if (s.changed.length) parts.push(`**Changed** (links open this PR's preview):\n${list(s.changed, true)}`);
               if (s.new.length) parts.push(`**New pages** (not in \`${base}\`, not compared):\n${list(s.new, true)}`);
@@ -174,7 +211,8 @@ jobs:
                 parts.push(`**Errors:**\n${errors}`);
               }
             }
-            parts.push(`<sub>[Run log](${runUrl}) · reproduce locally: \`scripts/fork-vr.sh --base origin/${base}\`</sub>`);
+            const reproduce = astro ? 'scripts/fork-vr.sh --astro' : `scripts/fork-vr.sh --base origin/${base}`;
+            parts.push(`<sub>[Run log](${runUrl}) · reproduce locally: \`${reproduce}\`</sub>`);
             const body = `${marker}\n${parts.join('\n\n')}`;
 
             const comments = await github.paginate(github.rest.issues.listComments, {

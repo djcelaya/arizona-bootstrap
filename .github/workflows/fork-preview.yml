@@ -7,8 +7,13 @@
 #
 #   https://<owner>.github.io/<repo>/<branch>/   (slashes in the name become -)
 #
+# Branches that have the Astro docs site (site/astro.config.ts) also publish
+# that build, under the same folder:
+#
+#   https://<owner>.github.io/<repo>/<branch>/astro/
+#
 # The site root redirects to main's preview. Deleting a branch removes its
-# folder and its visual regression report. Opening a pull request posts the
+# folder and its visual regression reports. Opening a pull request posts the
 # preview link on it.
 #
 # One-time setup in the fork: Settings > Pages > Build and deployment >
@@ -56,9 +61,10 @@ jobs:
       - name: Work out the preview folder
         run: |
           slug=$(printf '%s' "$AZ_BRANCH" | sed -e 's#[^A-Za-z0-9._-]#-#g')
-          # vr-reports/ holds visual regression reports (fork-visual-regression.yml).
+          # vr-reports/ and vr-astro/ hold visual regression reports
+          # (fork-visual-regression.yml).
           case "$slug" in
-            ''|.|..|vr-reports) echo "Branch '${AZ_BRANCH}' can't have a preview folder named '${slug}'."; exit 1 ;;
+            ''|.|..|vr-reports|vr-astro) echo "Branch '${AZ_BRANCH}' can't have a preview folder named '${slug}'."; exit 1 ;;
           esac
           echo "AZ_SLUG=${slug}" >> "$GITHUB_ENV"
           echo "AZ_SITE_HOST=${AZ_PAGES_HOST}" >> "$GITHUB_ENV"
@@ -78,16 +84,25 @@ jobs:
           npm run docs-serve-config
           npm run dist
           npm run docs-build
+      - name: Build the Astro docs
+        if: github.event_name == 'push' && hashFiles('site/astro.config.ts') != ''
+        run: |
+          # Hugo has no `astro` page, so the Astro site can live inside the
+          # Hugo preview's folder and be published with it.
+          AZ_SITE_BASE_URL="${AZ_SITE_BASE_URL}/astro" npm run astro-build
+          cp -R _site-astro _site/astro
+          echo "AZ_ASTRO_PREVIEW=true" >> "$GITHUB_ENV"
       - name: Update the gh-pages branch
         run: |
           if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
             scripts/fork-pages-publish.sh "Preview ${AZ_BRANCH} at ${GITHUB_SHA}" \
               put _site "$AZ_SLUG"
           else
-            # Also drop the branch's visual regression report, if any.
+            # Also drop the branch's visual regression reports, if any.
             scripts/fork-pages-publish.sh "Remove preview for deleted branch ${AZ_BRANCH}" \
               remove "$AZ_SLUG" \
-              remove "vr-reports/${AZ_SLUG}"
+              remove "vr-reports/${AZ_SLUG}" \
+              remove "vr-astro/${AZ_SLUG}"
           fi
       - name: Show the preview URL
         if: github.event_name == 'push'
@@ -95,6 +110,10 @@ jobs:
           url="${AZ_SITE_HOST}${AZ_SITE_BASE_URL}/"
           echo "Preview: ${url}"
           echo "Preview: <${url}>" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${AZ_ASTRO_PREVIEW:-}" = 'true' ]; then
+            echo "Astro preview: ${url}astro/"
+            echo "Astro preview: <${url}astro/>" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   comment:
     name: Post preview link on the pull request
