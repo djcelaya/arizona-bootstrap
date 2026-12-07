@@ -1,0 +1,50 @@
+// Arizona Bootstrap: styles for the Pagefind docs search (`src/components/header/Search.astro`). The box sits where
+// Bootstrap 5.3 put its DocSearch box: centered in the navbar from `lg` up. Pagefind's own colors are swapped for the
+// docs theme's through its `--pf-*` custom properties.
+
+.bd-search {
+  --pf-border: #{rgba($white, .4)};
+  --pf-border-focus: #{$white};
+  --pf-outline-focus: #{rgba($white, .5)};
+  --pf-text: #{$white};
+  --pf-text-secondary: #{rgba($white, .75)};
+  --pf-text-muted: #{rgba($white, .75)};
+  --pf-background: #{rgba($black, .15)};
+  --pf-hover: #{rgba($black, .25)};
+  --pf-border-radius: #{$border-radius};
+  --pf-input-height: 38px; // Match Bootstrap inputs.
+
+  position: relative;
+  display: block;
+  margin-right: .5rem;
+
+  @include media-breakpoint-up(lg) {
+    position: absolute;
+    top: .875rem;
+    left: 50%;
+    width: 200px;
+    margin-left: -100px;
+  }
+
+  @include media-breakpoint-up(xl) {
+    width: 280px;
+    margin-left: -140px;
+  }
+}
+
+pagefind-modal {
+  --pf-font: var(--bs-body-font-family);
+  --pf-text: var(--bs-body-color);
+  --pf-text-secondary: var(--bs-secondary-color);
+  --pf-text-muted: var(--bs-secondary-color);
+  --pf-background: var(--bs-body-bg);
+  --pf-border: var(--bs-border-color);
+  --pf-border-focus: var(--bs-red);
+  --pf-hover: var(--bs-tertiary-bg);
+  --pf-mark: #{rgba($red, .2)};
+  --pf-border-radius: #{$border-radius-lg};
+  --pf-outline-focus: var(--bs-red);
+
+  // Above everything the docs show, like Bootstrap 5.3's DocSearch modal.
+  z-index: 2000;
+}

@@ -7,6 +7,7 @@ import ArizonaBootstrapColorIcon from '@components/icons/ArizonaBootstrapColorIc
 import GitHubIcon from '@components/icons/GitHubIcon.astro'
 import HamburgerIcon from '@components/icons/HamburgerIcon.astro'
 import LinkItem from '@components/header/LinkItem.astro'
+import Search from '@components/header/Search.astro'
 import Versions from '@components/header/Versions.astro'
 import ThemeToggler from '@layouts/partials/ThemeToggler.astro'
 
@@ -45,6 +46,8 @@ const { addedIn, layout, title } = Astro.props
     </a>
 
     <div class="d-flex">
+      <Search />
+
       <button
         class="navbar-toggler d-flex d-lg-none order-3 p-2"
         type="button"
