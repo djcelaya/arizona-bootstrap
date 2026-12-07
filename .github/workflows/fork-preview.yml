@@ -1,0 +1,165 @@
+# Review sites for forks of Arizona Bootstrap, hosted on GitHub Pages.
+#
+# The upstream review-site workflow needs az-digital's AWS bucket, CDN and
+# Docker registry, so it can't run in a fork. This one builds the docs with
+# plain Node + Hugo and publishes every branch to its own folder on the
+# `gh-pages` branch:
+#
+#   https://<owner>.github.io/<repo>/<branch>/   (slashes in the name become -)
+#
+# The site root redirects to main's preview. Deleting a branch removes its
+# folder. Opening a pull request posts the preview link on it.
+#
+# One-time setup in the fork: Settings > Pages > Build and deployment >
+# Source: "Deploy from a branch", Branch: `gh-pages`, folder `/ (root)`.
+# (The branch appears after this workflow's first successful run.)
+#
+# Every job is skipped outside forks, so this never runs in az-digital.
+name: Fork preview (GitHub Pages)
+on:
+  push:
+    branches-ignore:
+      - gh-pages
+  delete:
+  pull_request:
+    types: [opened, reopened]
+
+# All deploys write to the same gh-pages branch, so run them one at a time.
+concurrency:
+  group: fork-preview-gh-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AZ_PAGES_HOST: https://${{ github.repository_owner }}.github.io
+  AZ_PAGES_REPO: ${{ github.event.repository.name }}
+
+jobs:
+  pages:
+    name: Publish or remove branch preview
+    if: >-
+      github.event.repository.fork
+      && (github.event_name == 'push'
+          || (github.event_name == 'delete' && github.event.ref_type == 'branch'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      # push: the pushed branch. delete: the deleted branch.
+      AZ_BRANCH: ${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
+    steps:
+      - name: Checkout repository to workspace
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Work out the preview folder
+        run: |
+          slug=$(printf '%s' "$AZ_BRANCH" | sed -e 's#[^A-Za-z0-9._-]#-#g')
+          [ -n "$slug" ] && [ "$slug" != "." ] && [ "$slug" != ".." ] || { echo "Bad folder name '${slug}'"; exit 1; }
+          echo "AZ_SLUG=${slug}" >> "$GITHUB_ENV"
+          echo "AZ_SITE_HOST=${AZ_PAGES_HOST}" >> "$GITHUB_ENV"
+          echo "AZ_SITE_BASE_URL=/${AZ_PAGES_REPO}/${slug}" >> "$GITHUB_ENV"
+      - name: Set up Node.js
+        if: github.event_name == 'push'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        if: github.event_name == 'push'
+        run: npm ci --no-audit --no-fund
+      - name: Build CSS, JS and docs
+        if: github.event_name == 'push'
+        run: |
+          npm run docs-serve-config
+          npm run dist
+          npm run docs-build
+      - name: Update the gh-pages branch
+        run: |
+          set -e
+          git config --global user.email github-actions@github.com
+          git config --global user.name github-actions
+
+          # Check out gh-pages next to the source (it shares the checkout's
+          # credentials), creating it on the first run.
+          if git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
+            git fetch --depth=1 origin gh-pages
+            git worktree add -B gh-pages pages FETCH_HEAD
+          else
+            git worktree add --orphan -b gh-pages pages
+          fi
+
+          if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
+            rm -rf "pages/${AZ_SLUG}"
+            cp -R _site "pages/${AZ_SLUG}"
+            message="Preview ${AZ_BRANCH} at ${GITHUB_SHA}"
+          else
+            rm -rf "pages/${AZ_SLUG}"
+            message="Remove preview for deleted branch ${AZ_BRANCH}"
+          fi
+
+          cd pages
+          # Serve files as they are (no Jekyll processing).
+          touch .nojekyll
+          # Root page: send visitors to main's preview, the fork's current docs.
+          cat > index.html <<'HTML'
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <title>Redirecting to main</title>
+          <meta http-equiv="refresh" content="0; url=main/">
+          <link rel="canonical" href="main/">
+          </head>
+          <body>
+          <p>Redirecting to the <a href="main/">main branch preview</a>.</p>
+          </body>
+          </html>
+          HTML
+
+          git add -A
+          if git diff --cached --quiet; then
+            echo "gh-pages is already up to date."
+          else
+            git commit -q -m "$message"
+            git push origin HEAD:gh-pages
+          fi
+      - name: Show the preview URL
+        if: github.event_name == 'push'
+        run: |
+          url="${AZ_SITE_HOST}${AZ_SITE_BASE_URL}/"
+          echo "Preview: ${url}"
+          echo "Preview: <${url}>" >> "$GITHUB_STEP_SUMMARY"
+
+  comment:
+    name: Post preview link on the pull request
+    # Only for PRs from branches in this same fork: other forks' PRs get a
+    # read-only token, and their pushes don't publish here anyway.
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.repository.fork
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Add or update the preview comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const marker = '<!-- fork-preview-pages -->';
+            const slug = context.payload.pull_request.head.ref.replace(/[^A-Za-z0-9._-]/g, '-');
+            const url = `${process.env.AZ_PAGES_HOST}/${process.env.AZ_PAGES_REPO}/${slug}/`;
+            const body = `${marker}\nReview site: ${url}\n\n_Updated by the "Fork preview" workflow on every push to \`${context.payload.pull_request.head.ref}\`. It can take a minute or two after that run finishes for GitHub Pages to show the change._`;
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const existing = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }
