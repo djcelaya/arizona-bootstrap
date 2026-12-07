@@ -1,0 +1,18 @@
+/*
+ * Applied to every visual regression screenshot (both sides), never to the
+ * docs themselves.
+ *
+ * The docs sidebar and "On this page" table of contents are sticky boxes
+ * sized to the viewport (100vh) that scroll on their own, and the sidebar
+ * script scrolls the current page's link into view. A full-page screenshot
+ * changes the viewport height while capturing, so their scroll position
+ * varied from shot to shot. Shown as plain, unscrolled columns instead,
+ * they render the same every time.
+ */
+/* stylelint-disable declaration-no-important */
+.bd-sidebar,
+.bd-toc {
+  position: static !important;
+  height: auto !important;
+  overflow: visible !important;
+}
