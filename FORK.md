@@ -8,7 +8,8 @@ for trying ideas before they're proposed upstream.
 
 Upstream's review site deploys to az-digital's AWS, which this fork doesn't
 have. Here, `.github/workflows/fork-preview.yml` publishes every branch to
-GitHub Pages instead:
+GitHub Pages instead, and `.github/workflows/fork-preview-comment.yml` posts
+the link on each pull request when it's opened:
 
 - `https://djcelaya.github.io/arizona-bootstrap/<branch>/` (slashes in the
   branch name become `-`)
@@ -72,3 +73,30 @@ The upstream visual regression workflow is left as is and only runs by hand.
   `main`.
 - The fork's `main` is upstream `main` plus the fork-only workflow. Sync by
   merging upstream into it, never by force-pushing.
+
+## Rules for fork workflows
+
+No check should end as **skipped** in the normal course of work. A skipped
+check is easy to misread as "fine", and GitHub counts a skipped required check
+as passing.
+
+- **Every job runs on every event that starts its workflow.** GitHub creates a
+  check for each job of a triggered workflow, and a job whose `if:` is false
+  shows up as skipped. So don't put event conditions (`github.event_name`,
+  `github.event.action`, `ref_type`…) in a job's `if:`.
+- **One workflow per event shape.** Work meant for different events goes in
+  separate workflows, each with only those events in `on:`. For example,
+  `fork-preview.yml` publishes on `push`/`delete`, and
+  `fork-preview-comment.yml` comments on `pull_request`.
+- **Conditional work goes in steps.** When a job sometimes has nothing to do
+  (a deleted tag, a PR from another fork), let it run, say why with a notice,
+  and end with an honest pass or failure.
+- **Give each workflow the concurrency group its own work needs.** Don't share
+  a group between unrelated work: GitHub keeps one pending run per group and a
+  newer run cancels the one waiting, so unrelated runs can silently cancel
+  each other.
+- **No `paths:` filters** on a workflow that is or may become a required
+  check. A filtered-out required check stays pending forever.
+
+The one allowed job-level `if:` is `github.event.repository.fork`, which keeps
+fork workflows from running in az-digital and is always true here.
