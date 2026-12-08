@@ -61,9 +61,8 @@ npm run docs-build  # result:
 
 ## Impact
 
-<!-- Arizona Bootstrap comes first: release level and Bootstrap alignment, then who downstream is affected. -->
+<!-- Arizona Bootstrap comes first: Bootstrap alignment, then who downstream is affected. -->
 
-- Release level: <!-- patch, minor, or major, per RELEASES.md -->
 - [ ] Follows Bootstrap's own conventions (Sass API, utilities, component markup); any departure is explained above
 - [ ] Changes compiled CSS or JS in `dist/`
 - [ ] Renames or removes classes, variables, or markup that sites may rely on (breaking or visual change)
@@ -77,10 +76,43 @@ npm run docs-build  # result:
 
 ## Types of changes
 
-- [ ] Bug fix (non-breaking change which fixes an issue)
-- [ ] New feature (non-breaking change which adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to change)
-- [ ] Docs, build, or CI only (no change to `dist/` output)
+<!-- Tick every box that applies. The highest level ticked is the release this change needs,
+     following RELEASES.md. Unsure? Tick "Other or unknown" and say why above. -->
+
+### Arizona Bootstrap (CSS, JS, docs)
+- **Patch release changes**
+   - [ ] Bug fix
+   - [ ] Accessibility, performance, or security improvement
+   - [ ] Code change to satisfy automated linting checks
+   - [ ] Documentation clarification
+   - [ ] Critical institutional link or brand change
+   - [ ] Adding or updating an experimental feature
+- **Minor release changes**
+   - [ ] New feature (component, utility, variable, or option)
+   - [ ] Change to behavior or appearance that existing sites might rely on
+   - [ ] Change that risks regressions
+   - [ ] Non-critical institutional link or brand change
+   - [ ] Risky or disruptive cleanup to comply with coding standards
+   - [ ] Tracking a significant upstream Bootstrap update
+   - [ ] Promoting an experimental feature to stable
+- **Major release changes**
+   - [ ] Incompatible change to the CSS or JavaScript (e.g. removed classes or variables, a new Bootstrap major version)
+- **Other or unknown**
+   - [ ] Other or unknown
+
+### Development dependencies and tooling
+- **Patch release changes**
+   - [ ] Version bump that dependabot suggests
+   - [ ] Change matching minor upstream Bootstrap maintenance
+   - [ ] Minor improvement to local development or CI
+- **Minor release changes**
+   - [ ] Significant refactoring of the build environment
+   - [ ] Major change to CI configuration (such as GitHub Actions)
+- **Other or unknown**
+   - [ ] Other or unknown
+
+### Fork only
+- [ ] Fork-only tooling or experiment, not meant for an Arizona Bootstrap release as is
 
 ## Checks
 
