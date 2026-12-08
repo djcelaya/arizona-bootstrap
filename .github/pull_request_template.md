@@ -39,7 +39,7 @@ npm run docs-build  # result:
 
 <!-- Numbered steps: open this URL, do this, expect that. Include viewport and browser where it matters. -->
 
-1. Open <!-- preview URL -->
+1. Open <!-- a page from Review links -->
 2. <!-- action -->
 3. Expect: <!-- result -->
 
@@ -51,13 +51,36 @@ npm run docs-build  # result:
 
 <!-- Anything you couldn't run or check, and why (no network, needs a real device, etc.). "None" if everything was verified. -->
 
-## Preview
+## Review links
 
-<!-- The fork preview bot comments the link on this PR. Paste the pages a reviewer should open:
-     https://djcelaya.github.io/arizona-bootstrap/<branch>/docs/... (slashes in the branch name become -)
-     For visual changes, add before/after screenshots. -->
+<!-- Bots comment most of these on the PR; paste the ones a reviewer should open, with the specific pages.
+     Slashes in the branch name become - in these URLs. -->
 
--
+- Preview site: <!-- https://djcelaya.github.io/arizona-bootstrap/<branch>/docs/5.3/... (pages that changed) -->
+- Visual regression report: <!-- https://djcelaya.github.io/arizona-bootstrap/vr-reports/<branch>/, or "No visual changes" -->
+- Accessibility scan: <!-- link to the axe comment or run, and its summary (e.g. "no new serious or critical issues") -->
+- Before/after screenshots: <!-- for visual changes the VR report doesn't cover, e.g. hover, focus, or other viewports -->
+
+## Accessibility
+
+<!-- What you checked beyond the automated axe scan. Tick only what you actually did; write N/A for changes with no UI. -->
+
+- [ ] Keyboard: every interactive element is reachable and usable, in a sensible order, with a visible focus style
+- [ ] Screen reader: names, roles, and states are announced correctly (say which reader and browser)
+- [ ] Color contrast meets WCAG 2.2 AA for text and UI, including hover, focus, and disabled states
+- [ ] Works at 200% zoom and 320px width without loss of content (reflow)
+- [ ] Respects `prefers-reduced-motion` for any animation or transition
+- [ ] Docs examples use correct semantics and ARIA, so people copying them get accessible markup
+
+## Compatibility
+
+<!-- Where you checked the change. Tick only what you actually did; write N/A for changes with no UI. -->
+
+- [ ] Browsers: <!-- which ones and versions; targets are in .browserslistrc and Bootstrap's browser support docs -->
+- [ ] Responsive: checked at the Bootstrap breakpoints that matter (xs, sm, md, lg, xl, xxl)
+- [ ] RTL: checked the RTL build or an RTL example page (e.g. examples/album-rtl), if the change touches layout, spacing, or direction
+- [ ] Print styles, if the change affects content people print
+- [ ] Bootstrap: works with the Bootstrap version this repo pins, and doesn't break documented Bootstrap markup or JS APIs
 
 ## Impact
 
