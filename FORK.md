@@ -44,6 +44,11 @@ required check and the PR comment, and removes the label when done; no extra
 commit or reopening is needed. Starting the workflow from the Actions tab
 wouldn't work: GitHub doesn't count such runs toward a PR's required check.
 
+Don't put `[skip ci]` (or `[ci skip]`, `[no ci]`…) in a PR's latest commit
+message. GitHub then starts no run for that PR at all, not for title edits and
+not for the rerun label either, so the required check is missing and the PR
+stays blocked until you push a commit without it.
+
 Run the same comparison locally (needs Playwright's Chromium:
 `npx playwright install chromium`):
 
