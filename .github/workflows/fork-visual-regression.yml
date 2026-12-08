@@ -179,7 +179,11 @@ jobs:
               Dockerfile | linkinator.config.json) return 0 ;;
               # Upstream's own visual regression setup (fork-vr/ uses only tests/utils/).
               playwright.config.ts | tests/global-setup.ts | tests/visual-regression.spec.ts) return 0 ;;
-              scripts/build-container.sh | scripts/create-release.sh | scripts/expose-review-site.sh) return 0 ;;
+              # Scripts for the Docker container, linting, upstream's visual
+              # regression and releases; fork-vr.sh runs none of them.
+              # fork-pages-publish.sh stays off: this workflow runs it.
+              scripts/build-cdn-assets.sh | scripts/build-container.sh | scripts/build-review-site.sh) return 0 ;;
+              scripts/copy-npm-config.sh | scripts/create-release.sh | scripts/expose-review-site.sh) return 0 ;;
               scripts/lint.sh | scripts/serve-review-site.sh | scripts/vr-url-test.sh) return 0 ;;
               *) return 1 ;;
             esac
