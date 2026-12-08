@@ -9,7 +9,7 @@ Notes for agents and people filling this in:
 
 ## Summary
 
-<!-- One or two sentences: what this PR does and why. -->
+<!-- One or two sentences: what this PR does, and the motivation: why it's needed and what problem it solves. -->
 
 Closes #
 
@@ -56,7 +56,7 @@ npm run docs-build  # result:
 <!-- Bots comment most of these on the PR; paste the ones a reviewer should open, with the specific pages.
      Slashes in the branch name become - in these URLs. -->
 
-- Preview site: <!-- https://djcelaya.github.io/arizona-bootstrap/<branch>/docs/5.3/... (pages that changed) -->
+- Preview site (like Bootstrap's Netlify deploy previews, link the exact pages): <!-- https://djcelaya.github.io/arizona-bootstrap/<branch>/docs/5.3/... (pages that changed) -->
 - Visual regression report: <!-- https://djcelaya.github.io/arizona-bootstrap/vr-reports/<branch>/, or "No visual changes" -->
 - Accessibility scan: <!-- link to the axe comment or run, and its summary (e.g. "no new serious or critical issues") -->
 - Before/after screenshots: <!-- for visual changes the VR report doesn't cover, e.g. hover, focus, or other viewports -->
@@ -120,6 +120,7 @@ npm run docs-build  # result:
    - [ ] Documentation clarification
    - [ ] Critical institutional link or brand change
    - [ ] Adding or updating an experimental feature
+   - [ ] Refactoring with no change to output or behavior
 - **Minor release changes**
    - [ ] New feature (component, utility, variable, or option)
    - [ ] Change to behavior or appearance that existing sites might rely on
