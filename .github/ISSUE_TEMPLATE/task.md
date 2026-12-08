@@ -25,6 +25,13 @@ Notes for agents and people filling this in:
 - [ ] Should ‹testable condition that should be satisfied›
 - [ ] Should ‹testable condition that should be satisfied›
 
+## How to verify
+
+<!-- How a reviewer, person or agent, confirms it's done. Give exact commands (e.g. `npm run dist`)
+     and pages to open with what they should show. Each acceptance criterion should map to a step here. -->
+
+1. 
+
 ## Out of scope
 
 <!-- What this task deliberately doesn't cover. -->

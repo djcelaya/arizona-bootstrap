@@ -60,6 +60,13 @@ Notes for agents and people filling this in:
 - [ ] <!-- testable condition, e.g. "A docs page at /docs/<version>/components/<name>/ shows each variant" -->
 - [ ] <!-- e.g. "npm run dist and npm run lint pass" -->
 
+## How to verify
+
+<!-- How a reviewer, person or agent, confirms it's done. Give exact commands (e.g. `npm run dist`)
+     and pages to open with what they should show. Each acceptance criterion should map to a step here. -->
+
+1. 
+
 ## Out of scope
 
 <!-- What this issue deliberately doesn't cover. -->

@@ -29,9 +29,21 @@ Notes for agents and people filling this in:
 
 ### Steps to reproduce
 
-1. Go to '...'
-2. Click on '...'
-3. See error
+<!-- Write steps anyone can follow without asking you: a person in a browser, or an agent with a shell
+     and a headless browser. Start from a URL or a command, not from "my site". One action per step. -->
+
+1. Open <!-- exact URL, e.g. https://digital.arizona.edu/arizona-bootstrap/docs/5.3/components/buttons/ -->
+2. <!-- action, e.g. "Resize the window to 375px wide" -->
+3. <!-- what you see -->
+
+### Minimal reproduction
+
+<!-- The smallest HTML that shows the bug, loading Arizona Bootstrap from the CDN or a built dist/.
+     Or a command, e.g. "npm run dist" with its error output. "None" if the steps above are enough. -->
+
+```html
+
+```
 
 ### Expected behavior
 
@@ -45,7 +57,8 @@ Notes for agents and people filling this in:
 
 - Pages: <!-- URLs where the bug shows up -->
 - Source: <!-- e.g. scss/custom/_buttons.scss, js/src/..., site/content/docs/... ; "Unknown" is fine -->
-- Version or commit: <!-- e.g. v5.0.3, or a commit SHA -->
+- Version or commit: <!-- the exact release (e.g. v5.0.3) or commit SHA where it reproduces -->
+- Reproduces every time? <!-- yes, sometimes (how often), or only once -->
 - Browser and OS: <!-- e.g. Chrome 131 on macOS 15; Safari on iOS 18 -->
 
 ## Impact

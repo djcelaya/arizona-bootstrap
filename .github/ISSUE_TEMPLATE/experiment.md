@@ -29,6 +29,13 @@ Notes for agents and people filling this in:
 - [ ] <!-- e.g. "The docs build in under 60 seconds" -->
 - [ ] <!-- e.g. "No new visual regression diffs on the docs pages" -->
 
+## How to verify
+
+<!-- How a reviewer, person or agent, confirms it's done. Give exact commands (e.g. `npm run dist`)
+     and pages to open with what they should show. Each acceptance criterion should map to a step here. -->
+
+1. 
+
 ## Risks and open questions
 
 <!-- What could make this a dead end. Decisions still needed. -->
