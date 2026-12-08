@@ -30,7 +30,8 @@ Notes for agents and people filling this in:
 
 ## Proposed resolution
 
-<!-- What you'd like to happen. For a component: its markup, classes, and where its docs page goes. -->
+<!-- What you'd like to happen. For a component: its markup, classes, and where its docs page goes.
+     Link prior art: how Bootstrap (v5 or v6), other design systems, or live sites do it. -->
 
 ### Alternatives considered
 

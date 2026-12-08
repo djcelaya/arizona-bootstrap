@@ -23,6 +23,14 @@ Notes for agents and people filling this in:
 - Acceptance criteria are checkboxes a reviewer can verify by looking at a page or running a command.
 -->
 
+## Prerequisites
+
+<!-- From Bootstrap's own bug report form. -->
+
+- [ ] I searched open and closed issues for duplicates
+- [ ] I [validated the HTML](https://html5.validator.nu/) involved, so the bug isn't a markup error
+- [ ] I checked whether plain Bootstrap has the same bug (if so, link the twbs/bootstrap issue, or the browser's bug tracker if it's a browser bug)
+
 ## Problem
 
 <!-- One or two sentences: what is broken, and who it affects. -->
@@ -38,7 +46,7 @@ Notes for agents and people filling this in:
 
 ### Minimal reproduction
 
-<!-- The smallest HTML that shows the bug, loading Arizona Bootstrap from the CDN
+<!-- A reduced test case (https://css-tricks.com/reduced-test-cases/): the smallest HTML that shows the bug, loading Arizona Bootstrap from the CDN
      (https://cdn.digital.arizona.edu/lib/arizona-bootstrap/<version>/css/arizona-bootstrap.min.css) or a built dist/.
      Or a command, e.g. "npm run dist" with its error output. "None" if the steps above are enough. -->
 
