@@ -48,6 +48,18 @@ Notes for agents and people filling this in:
 - Version or commit: <!-- e.g. v5.0.3, or a commit SHA -->
 - Browser and OS: <!-- e.g. Chrome 131 on macOS 15; Safari on iOS 18 -->
 
+## Impact
+
+<!-- Arizona Bootstrap comes first: say how this relates to Bootstrap itself, then who downstream is affected.
+     Tick what applies; leave unknowns unticked and say so in a note. -->
+
+- Bootstrap: <!-- Is this Arizona-specific, or does Bootstrap itself behave this way? Link a twbs/bootstrap issue or docs page if there is one. -->
+- Release level: <!-- patch, minor, or major, per RELEASES.md. "Unknown" is fine. -->
+- [ ] Changes compiled CSS or JS in `dist/` (every consumer gets it in the next release)
+- [ ] Affects **Arizona Quickstart** (az-digital/az_quickstart): its markup, classes, or theme depend on this. Link an az_quickstart issue if one exists.
+- [ ] Affects the **Arizona Digital Design System** (az-digital/design): its `components-html` markup or `patches/` copy this.
+- [ ] Involves **design tokens**: `scss/_design-tokens*.scss` are copied from az-digital/design. Change the token there first, then copy it here.
+
 ## Proposed resolution
 
 <!-- Optional. The fix you'd suggest, and any workaround people can use now. -->

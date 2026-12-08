@@ -35,4 +35,5 @@ Notes for agents and people filling this in:
 
 ## Path upstream
 
-<!-- If it works, what would bringing it to az-digital involve? "Unknown" is fine at the start. -->
+<!-- If it works, what would bringing it to az-digital involve? Would Arizona Quickstart or the
+     Design System (az-digital/design) need matching changes? "Unknown" is fine at the start. -->
