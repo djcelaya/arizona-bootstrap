@@ -72,15 +72,25 @@ npm run docs-build  # result:
 - [ ] Respects `prefers-reduced-motion` for any animation or transition
 - [ ] Docs examples use correct semantics and ARIA, so people copying them get accessible markup
 
-## Compatibility
+## Browser compatibility
 
-<!-- Where you checked the change. Tick only what you actually did; write N/A for changes with no UI. -->
+<!-- Supported browsers are set in .browserslistrc (Autoprefixer uses it) and follow Bootstrap's browser support.
+     Tick the browsers you actually tested in, with versions. Write N/A for changes with no UI. -->
 
-- [ ] Browsers: <!-- which ones and versions; targets are in .browserslistrc and Bootstrap's browser support docs -->
+- [ ] Chrome <!-- version -->
+- [ ] Firefox <!-- version -->
+- [ ] Safari on macOS <!-- version -->
+- [ ] Edge <!-- version -->
+- [ ] Safari on iOS <!-- version, real device or simulator -->
+- [ ] Chrome on Android <!-- version, real device or emulator -->
+- [ ] New CSS features or JS APIs are supported by every browser in .browserslistrc (checked on caniuse.com or MDN), or have a fallback or `@supports` guard
+- [ ] Browser-specific code (vendor prefixes, hacks, workarounds) is noted here with the reason:
+
+### Layout and direction
+
 - [ ] Responsive: checked at the Bootstrap breakpoints that matter (xs, sm, md, lg, xl, xxl)
-- [ ] RTL: checked the RTL build or an RTL example page (e.g. examples/album-rtl), if the change touches layout, spacing, or direction
-- [ ] Print styles, if the change affects content people print
-- [ ] Bootstrap: works with the Bootstrap version this repo pins, and doesn't break documented Bootstrap markup or JS APIs
+- [ ] RTL: checked an RTL example page (e.g. examples/album-rtl), if the change touches layout, spacing, or direction
+- [ ] Bootstrap: doesn't break documented Bootstrap markup or JS APIs
 
 ## Impact
 
