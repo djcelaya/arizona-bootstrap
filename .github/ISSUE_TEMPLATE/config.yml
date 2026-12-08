@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Upstream Arizona Bootstrap issues
+    url: https://github.com/az-digital/arizona-bootstrap/issues
+    about: Report problems in the released Arizona Bootstrap to the Arizona Digital team.
