@@ -2,6 +2,7 @@
 Notes for agents and people filling this in:
 - Keep every heading below, in this order. Write "None" or "N/A" rather than deleting a section.
 - Comments like this one don't render. Replace the placeholder text, keep or delete the comments.
+- Write "How to test" so someone with only this PR and a clean checkout can repeat it and get the same result.
 - Report what you actually ran. If you didn't run a check, say so under "Not verified"; don't tick its box.
 - Tick a check box only after the check is green on this PR, or note why it's red or skipped.
 -->
@@ -18,12 +19,33 @@ Closes #
 
 -
 
-## How it was tested
+## How to test
 
-<!-- Exact commands and their results, e.g. "npm run dist: passed", "npm run docs-build: passed".
-     Pages you checked by hand, with browser and viewport. -->
+<!-- Write this so a reviewer, a person or an agent, can repeat it exactly and get the same result.
+     Start from a clean checkout of this branch. Give commands to copy, and pages with what they should show. -->
 
--
+### Automated
+
+<!-- Commands you ran, in order, and their result. Add others you ran (e.g. npx playwright test). -->
+
+```sh
+npm ci
+npm run dist        # result:
+npm run lint        # result:
+npm run docs-build  # result:
+```
+
+### Manual
+
+<!-- Numbered steps: open this URL, do this, expect that. Include viewport and browser where it matters. -->
+
+1. Open <!-- preview URL -->
+2. <!-- action -->
+3. Expect: <!-- result -->
+
+### Environment
+
+<!-- Node version (`node -v`), OS, browser(s), and whether this ran locally, in a cloud session, or only in CI. -->
 
 ### Not verified
 
@@ -36,6 +58,22 @@ Closes #
      For visual changes, add before/after screenshots. -->
 
 -
+
+## Impact
+
+<!-- Arizona Bootstrap comes first: release level and Bootstrap alignment, then who downstream is affected. -->
+
+- Release level: <!-- patch, minor, or major, per RELEASES.md -->
+- [ ] Follows Bootstrap's own conventions (Sass API, utilities, component markup); any departure is explained above
+- [ ] Changes compiled CSS or JS in `dist/`
+- [ ] Renames or removes classes, variables, or markup that sites may rely on (breaking or visual change)
+- [ ] Affects **Arizona Quickstart** (az-digital/az_quickstart): linked an az_quickstart issue or PR, or explained why none is needed
+- [ ] Affects the **Arizona Digital Design System** (az-digital/design): its `components-html` markup or `patches/` need matching changes
+- [ ] Changes **design tokens**: the change was made in az-digital/design first and `scss/_design-tokens*.scss` copied from it, not edited by hand
+
+### Release notes
+
+<!-- For changes consumers will notice: a short note for the release, with how to use or migrate. "None" otherwise. -->
 
 ## Types of changes
 
