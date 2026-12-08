@@ -55,6 +55,14 @@ Notes for agents and people filling this in:
 - [ ] Affects the **Arizona Digital Design System** (az-digital/design): its `components-html` markup or `patches/` copy this.
 - [ ] Involves **design tokens**: `scss/_design-tokens*.scss` are copied from az-digital/design. Change the token there first, then copy it here.
 
+## Accessibility and browser support
+
+<!-- Expectations the work must meet. Keep the defaults unless there's a reason not to. -->
+
+- Accessibility: meets WCAG 2.2 AA; keyboard and screen reader behavior: <!-- describe for interactive components -->
+- Browsers: every browser in `.browserslistrc`; note any CSS or JS feature that may need a fallback: <!-- e.g. :has(), container queries -->
+- Review: link the fork preview and visual regression report in the PR
+
 ## Acceptance criteria
 
 - [ ] <!-- testable condition, e.g. "A docs page at /docs/<version>/components/<name>/ shows each variant" -->

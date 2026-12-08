@@ -60,7 +60,9 @@ Notes for agents and people filling this in:
 - Source: <!-- e.g. scss/custom/_buttons.scss, js/src/..., site/content/docs/... ; "Unknown" is fine -->
 - Version or commit: <!-- the exact release (e.g. v5.0.3) or commit SHA where it reproduces -->
 - Reproduces every time? <!-- yes, sometimes (how often), or only once -->
-- Browser and OS: <!-- e.g. Chrome 131 on macOS 15; Safari on iOS 18 -->
+- Browsers where it happens: <!-- with versions and OS, e.g. Safari 18 on iOS 18 -->
+- Browsers where it doesn't: <!-- e.g. Chrome 131 on macOS 15; "Not checked" is fine -->
+- Accessibility: <!-- does this block keyboard, screen reader, zoom, or contrast use? "No" or "Unknown" is fine -->
 
 ## Impact
 
