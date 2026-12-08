@@ -32,14 +32,17 @@ files that can't affect the docs' appearance (Markdown outside `site/`, other
 workflows, lint settings and the like); any other file runs the comparison.
 
 Editing a PR's title or description doesn't compare again: the run waits for
-the comparison of the PR's latest commit and passes only if it passed. The
+the newest comparison of the PR's latest commit and passes only if that one
+passed. An older pass doesn't count, because a retarget or a rerun since then
+may have failed. The
 check is never skipped, because GitHub counts a skipped required check as
 passing and a later failure doesn't undo that. A PR from another repository
 fails the check (it isn't compared there), rather than skipping it.
 
 To rerun the check for a PR (for example when GitHub failed to start the
 automatic run, or a run broke for reasons unrelated to the PR), add the label
-**rerun visual regression** to the PR. It runs a full comparison, updates the
+**rerun visual regression** to the PR. It runs a full comparison (even when
+every file the PR changes is on the non-visual list), updates the
 required check and the PR comment, and removes the label when done; no extra
 commit or reopening is needed. Starting the workflow from the Actions tab
 wouldn't work: GitHub doesn't count such runs toward a PR's required check.

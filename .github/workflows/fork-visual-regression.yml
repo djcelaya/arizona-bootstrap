@@ -31,6 +31,7 @@
 #
 # A PR skips the comparison, and says so, only when every file it changes is
 # on a short list of files that can't affect the docs (see the scope step).
+# The rerun label compares even then.
 #
 # Every job is skipped outside forks, so this never runs in az-digital.
 name: Visual regression
@@ -94,10 +95,12 @@ jobs:
       # label, changes nothing to compare, but it still starts this job (a
       # trigger can't tell them apart from a base change or the rerun label),
       # and its run becomes the newest one, which decides the required check.
-      # Instead of comparing again, end with what the comparisons already on
-      # the PR's head commit say: pass only if one of them passed, waiting for
-      # any that are still running. Never pass early. Only runs started before
-      # this one count, so two quick edits can't wait on each other.
+      # Instead of comparing again, end with the result of the newest real
+      # comparison of the PR's head commit, waiting for it if it is still
+      # running. Never pass early, and never on an older comparison: after a
+      # retarget or a rerun, an earlier pass may no longer hold. Runs of this
+      # step don't count as comparisons, and only runs started before this
+      # one count, so two quick edits can't wait on each other.
       - name: Carry the last result forward (edit or label change)
         id: edit
         if: (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'unlabeled' || (github.event.action == 'labeled' && github.event.label.name != 'rerun visual regression')
@@ -105,6 +108,9 @@ jobs:
         with:
           script: |
             const name = 'Compare docs screenshots with base';
+            // This step's own name: a job that ran it carried a result
+            // forward instead of comparing.
+            const carryStep = 'Carry the last result forward (edit or label change)';
             const sha = process.env.PR_HEAD_SHA;
             const short = sha.slice(0, 7);
             // A job's id is also the id of its check run.
@@ -125,27 +131,60 @@ jobs:
               per_page: 100,
             })).filter((c) => c.app?.slug === 'github-actions' && c.id < self);
 
-            let runs = await earlier();
+            // "real" (it compared, or ended before it could decide), "carry"
+            // (it ran this step), or "unknown" (it hasn't got that far yet).
+            const kinds = new Map();
+            const kindOf = async (c) => {
+              if (kinds.has(c.id)) return kinds.get(c.id);
+              let job;
+              try {
+                ({ data: job } = await github.rest.actions.getJobForWorkflowRun({ ...context.repo, job_id: c.id }));
+              } catch (e) {
+                if (e.status === 404) return 'carry'; // deleted run: ignore it
+                throw e;
+              }
+              const step = (job.steps || []).find((s) => s.name === carryStep);
+              let kind = 'unknown';
+              if (step && step.status === 'completed') {
+                kind = step.conclusion === 'skipped' ? 'real' : 'carry';
+              } else if (step && step.status === 'in_progress') {
+                kind = 'carry';
+              } else if (job.status === 'completed') {
+                kind = 'real';
+              }
+              if (kind !== 'unknown') kinds.set(c.id, kind);
+              return kind;
+            };
+            // The newest real comparison, or a run too new to tell yet.
+            const look = async () => {
+              const runs = (await earlier()).sort((a, b) => b.id - a.id);
+              for (const c of runs) {
+                const kind = await kindOf(c);
+                if (kind === 'real') return { real: c };
+                if (kind === 'unknown') return { unknown: c };
+              }
+              return {};
+            };
+
+            let found = await look();
             const deadline = Date.now() + 40 * 60 * 1000;
-            while (!runs.some((c) => c.conclusion === 'success')
-              && runs.some((c) => c.status !== 'completed')
+            while ((found.unknown || (found.real && found.real.status !== 'completed'))
               && Date.now() < deadline) {
-              core.info(`Waiting for ${runs.filter((c) => c.status !== 'completed').length} comparison(s) of ${short} to finish…`);
+              core.info(`Waiting for the newest comparison of ${short} to finish…`);
               await new Promise((r) => setTimeout(r, 30000));
-              runs = await earlier();
+              found = await look();
             }
 
-            const passed = runs.find((c) => c.conclusion === 'success');
-            if (passed) {
-              core.info(`The comparison of ${short} passed (${passed.html_url}); carrying that forward.`);
-              await core.summary.addRaw(`Title or description edit: carried forward the passing comparison of ${short}, ${passed.html_url}.`).write();
-              return;
-            }
-            if (runs.some((c) => c.status !== 'completed')) {
+            const { real } = found;
+            if (real && real.status === 'completed') {
+              if (real.conclusion === 'success') {
+                core.info(`The newest comparison of ${short} passed (${real.html_url}); carrying that forward.`);
+                await core.summary.addRaw(`Title, description or label edit: carried forward the newest comparison of ${short}, which passed: ${real.html_url}.`).write();
+                return;
+              }
+              core.setFailed(`The newest comparison of ${short} ended "${real.conclusion}" (${real.html_url}). Fix the PR and push, or add the "rerun visual regression" label to compare again.`);
+            } else if (found.real || found.unknown) {
               core.setFailed(`The comparison of ${short} was still running after 40 minutes. Add the "rerun visual regression" label once it has finished.`);
-            } else if (runs.length) {
-              const last = runs.reduce((a, b) => (a.id > b.id ? a : b));
-              core.setFailed(`No comparison of ${short} has passed (the latest ended "${last.conclusion}": ${last.html_url}). Fix the PR and push, or add the "rerun visual regression" label to compare again.`);
             } else {
               core.setFailed(`${short} hasn't been compared yet. Add the "rerun visual regression" label to the PR to compare it.`);
             }
@@ -160,6 +199,8 @@ jobs:
       - name: Decide whether the PR can change anything visual
         id: scope
         if: steps.edit.outcome == 'skipped'
+        env:
+          RERUN: ${{ github.event.action == 'labeled' && github.event.label.name == 'rerun visual regression' }}
         run: |
           slug=$(printf '%s' "$HEAD_REF" | sed -e 's#[^A-Za-z0-9._-]#-#g')
           echo "slug=${slug}" >> "$GITHUB_OUTPUT"
@@ -195,10 +236,14 @@ jobs:
               visual=true
             fi
           done <<< "$changed"
-          echo "visual=${visual}" >> "$GITHUB_OUTPUT"
-          if [ "$visual" = false ]; then
+          # An explicit rerun always compares, whatever the PR changes.
+          if [ "$visual" = false ] && [ "$RERUN" = true ]; then
+            echo "Every changed file is on the non-visual list, but the rerun label asks for a comparison; comparing."
+            visual=true
+          elif [ "$visual" = false ]; then
             echo "Every changed file is on the non-visual list; skipping the comparison."
           fi
+          echo "visual=${visual}" >> "$GITHUB_OUTPUT"
       - name: Set up Node.js
         if: steps.scope.outputs.visual == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
