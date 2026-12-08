@@ -99,3 +99,5 @@ All code merged into the `2.x` branch will update the `2.x` bucket.
 
 See the [docs](https://digital.arizona.edu/arizona-bootstrap) for more
 information about the recommended version for your projects.
+
+<!-- Throwaway: path skip test -->
