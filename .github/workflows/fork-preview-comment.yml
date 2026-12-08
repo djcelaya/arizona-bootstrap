@@ -1,0 +1,68 @@
+# Posts the branch preview link (fork-preview.yml) on pull requests in forks
+# of Arizona Bootstrap.
+#
+# This used to be a second job in fork-preview.yml. Split out (#24) because:
+# - a job meant for one event showed up as a skipped check on every other
+#   event that started the workflow;
+# - it shared the gh-pages deploy concurrency group, so a newer deploy could
+#   cancel the waiting comment run, and the PR never got its link.
+#
+# The comment only needs the PR, not gh-pages, so it has its own concurrency
+# group per pull request.
+#
+# The job is skipped outside forks, so this never runs in az-digital. Inside
+# the fork it runs on every event that starts this workflow, so it never shows
+# up as a skipped check (FORK.md, "Rules for fork workflows").
+name: Fork preview link comment
+on:
+  pull_request:
+    types: [opened, reopened]
+
+concurrency:
+  group: fork-preview-comment-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  AZ_PAGES_HOST: https://${{ github.repository_owner }}.github.io
+  AZ_PAGES_REPO: ${{ github.event.repository.name }}
+
+jobs:
+  comment:
+    name: Post preview link on the pull request
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Add or update the preview comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            // Only branches in this repository get a preview (pushes from
+            // other forks don't publish here), and other forks' PRs get a
+            // read-only token. Say so and pass, rather than skip the job.
+            const head = context.payload.pull_request.head;
+            if (head.repo?.full_name !== `${context.repo.owner}/${context.repo.repo}`) {
+              core.notice(`This PR's branch is in ${head.repo?.full_name ?? 'a deleted repository'}, so it has no preview here. No comment posted.`);
+              return;
+            }
+
+            const marker = '<!-- fork-preview-pages -->';
+            const slug = head.ref.replace(/[^A-Za-z0-9._-]/g, '-');
+            const url = `${process.env.AZ_PAGES_HOST}/${process.env.AZ_PAGES_REPO}/${slug}/`;
+            const body = `${marker}\nReview site: ${url}\n\n_Updated by the "Fork preview" workflow on every push to \`${head.ref}\`. It can take a minute or two after that run finishes for GitHub Pages to show the change._`;
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const existing = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }
