@@ -27,7 +27,30 @@ changed pages with a link to a report of before, after and diff images at
 `https://djcelaya.github.io/arizona-bootstrap/vr-reports/<branch>/`.
 
 The check passes whenever the comparison ran; it fails only if something
-broke. PRs that can't change the docs' appearance skip it.
+broke. A PR skips it only when every file it changes is on a short list of
+files that can't affect the docs' appearance (Markdown outside `site/`, other
+workflows, lint settings and the like); any other file runs the comparison.
+
+Editing a PR's title or description doesn't compare again: the run waits for
+the newest comparison of the PR's latest commit and passes only if that one
+passed. An older pass doesn't count, because a retarget or a rerun since then
+may have failed. The
+check is never skipped, because GitHub counts a skipped required check as
+passing and a later failure doesn't undo that. A PR from another repository
+fails the check (it isn't compared there), rather than skipping it.
+
+To rerun the check for a PR (for example when GitHub failed to start the
+automatic run, or a run broke for reasons unrelated to the PR), add the label
+**rerun visual regression** to the PR. It runs a full comparison (even when
+every file the PR changes is on the non-visual list), updates the
+required check and the PR comment, and removes the label when done; no extra
+commit or reopening is needed. Starting the workflow from the Actions tab
+wouldn't work: GitHub doesn't count such runs toward a PR's required check.
+
+Don't put `[skip ci]` (or `[ci skip]`, `[no ci]`…) in a PR's latest commit
+message. GitHub then starts no run for that PR at all, not for title edits and
+not for the rerun label either, so the required check is missing and the PR
+stays blocked until you push a commit without it.
 
 Run the same comparison locally (needs Playwright's Chromium:
 `npx playwright install chromium`):

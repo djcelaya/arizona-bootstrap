@@ -19,21 +19,36 @@
 # stacked PR is compared with the branch it merges into, not with main. It
 # reruns when the PR is pushed to, reopened, or retargeted to another base.
 #
-# PRs that can't change anything visual skip the comparison and say so.
+# To rerun it by hand (e.g. when GitHub failed to start the automatic run, or
+# a run broke for reasons unrelated to the PR), add the label "rerun visual
+# regression" to the PR. That runs a full comparison and removes the label
+# when done. No extra commit or reopening needed.
+#
+# Why a label: the required check follows the newest check suite started by
+# a pull_request event. A run started from the Actions tab doesn't count
+# toward it (tested on #17), and "Re-run" stays inside the older run it
+# repeats. Adding a label is a pull_request event, so its run counts.
+#
+# A PR skips the comparison, and says so, only when every file it changes is
+# on a short list of files that can't affect the docs (see the scope step).
+# The rerun label compares even then.
 #
 # Every job is skipped outside forks, so this never runs in az-digital.
 name: Visual regression
 on:
   pull_request:
     # edited: rerun when the PR's base branch is changed (e.g. retargeting a
-    # stacked PR); edits to the title or description are ignored below.
-    types: [opened, synchronize, reopened, edited]
+    # stacked PR). labeled: rerun when "rerun visual regression" is added.
+    # Title and description edits and other label changes only carry the last
+    # result forward (see "Carry the last result forward" below).
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 
-# A newer push (or base change) on the same PR makes an older comparison
-# pointless. Title and description edits get a group of their own, so they
-# can't cancel a real comparison that is still running.
+# A newer push (or base change, or rerun label) on the same PR makes an older
+# comparison pointless. Edits and other label changes get a group of their
+# own, so they can't cancel a real comparison that is still running (they
+# wait for it instead).
 concurrency:
-  group: fork-visual-regression-${{ github.event.pull_request.number }}${{ (github.event.action == 'edited' && !github.event.changes.base) && format('-ignored-{0}', github.run_id) || '' }}
+  group: fork-visual-regression-${{ github.event.pull_request.number }}${{ ((github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'unlabeled' || (github.event.action == 'labeled' && github.event.label.name != 'rerun visual regression')) && format('-ignored-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -46,41 +61,189 @@ env:
 jobs:
   compare:
     name: Compare docs screenshots with base
-    # Only PRs from branches in this repository: the job publishes to
-    # gh-pages and comments, which other forks' PRs can't be trusted to do.
-    if: >-
-      github.event.repository.fork
-      && github.event.pull_request.head.repo.full_name == github.repository
-      && (github.event.action != 'edited' || github.event.changes.base)
+    # This job is required to merge. GitHub counts a skipped job as passing,
+    # and the newest pull_request run decides the required check, so a title
+    # edit that skipped this job made a PR mergeable even after its comparison
+    # failed (#15). So in a fork it is never skipped at job level; every
+    # "don't compare" decision is a step that ends the job with an honest
+    # pass or failure.
+    if: github.event.repository.fork
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
+      actions: read
+      checks: read
       contents: write
       pull-requests: write
     env:
-      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
+      # The job publishes to gh-pages and comments, which a PR from another
+      # repository can't be trusted to do. Fail rather than skip, so such a PR
+      # isn't mergeable on a check that never looked at it.
+      - name: Refuse pull requests from other repositories
+        if: >-
+          github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          echo "::error::Not compared: this PR comes from another repository, and the comparison only runs for branches in this one. Check it by hand."
+          exit 1
+      # A title or description edit, or a label change other than the rerun
+      # label, changes nothing to compare, but it still starts this job (a
+      # trigger can't tell them apart from a base change or the rerun label),
+      # and its run becomes the newest one, which decides the required check.
+      # Instead of comparing again, end with the result of the newest real
+      # comparison of the PR's head commit, waiting for it if it is still
+      # running. Never pass early, and never on an older comparison: after a
+      # retarget or a rerun, an earlier pass may no longer hold. Runs of this
+      # step don't count as comparisons, and only runs started before this
+      # one count, so two quick edits can't wait on each other.
+      - name: Carry the last result forward (edit or label change)
+        id: edit
+        if: (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'unlabeled' || (github.event.action == 'labeled' && github.event.label.name != 'rerun visual regression')
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const name = 'Compare docs screenshots with base';
+            // This step's own name: a job that ran it carried a result
+            // forward instead of comparing.
+            const carryStep = 'Carry the last result forward (edit or label change)';
+            const sha = process.env.PR_HEAD_SHA;
+            const short = sha.slice(0, 7);
+            // A job's id is also the id of its check run.
+            const { data: { jobs } } = await github.rest.actions.listJobsForWorkflowRun({
+              ...context.repo,
+              run_id: context.runId,
+            });
+            const self = jobs.find((j) => j.name === name)?.id;
+            if (!self) {
+              core.setFailed("Can't find this job's own check run.");
+              return;
+            }
+            const earlier = async () => (await github.paginate(github.rest.checks.listForRef, {
+              ...context.repo,
+              ref: sha,
+              check_name: name,
+              filter: 'all',
+              per_page: 100,
+            })).filter((c) => c.app?.slug === 'github-actions' && c.id < self);
+
+            // "real" (it compared, or ended before it could decide), "carry"
+            // (it ran this step), or "unknown" (it hasn't got that far yet).
+            const kinds = new Map();
+            const kindOf = async (c) => {
+              if (kinds.has(c.id)) return kinds.get(c.id);
+              let job;
+              try {
+                ({ data: job } = await github.rest.actions.getJobForWorkflowRun({ ...context.repo, job_id: c.id }));
+              } catch (e) {
+                if (e.status === 404) return 'carry'; // deleted run: ignore it
+                throw e;
+              }
+              const step = (job.steps || []).find((s) => s.name === carryStep);
+              let kind = 'unknown';
+              if (step && step.status === 'completed') {
+                kind = step.conclusion === 'skipped' ? 'real' : 'carry';
+              } else if (step && step.status === 'in_progress') {
+                kind = 'carry';
+              } else if (job.status === 'completed') {
+                kind = 'real';
+              }
+              if (kind !== 'unknown') kinds.set(c.id, kind);
+              return kind;
+            };
+            // The newest real comparison, or a run too new to tell yet.
+            const look = async () => {
+              const runs = (await earlier()).sort((a, b) => b.id - a.id);
+              for (const c of runs) {
+                const kind = await kindOf(c);
+                if (kind === 'real') return { real: c };
+                if (kind === 'unknown') return { unknown: c };
+              }
+              return {};
+            };
+
+            let found = await look();
+            const deadline = Date.now() + 40 * 60 * 1000;
+            while ((found.unknown || (found.real && found.real.status !== 'completed'))
+              && Date.now() < deadline) {
+              core.info(`Waiting for the newest comparison of ${short} to finish…`);
+              await new Promise((r) => setTimeout(r, 30000));
+              found = await look();
+            }
+
+            const { real } = found;
+            if (real && real.status === 'completed') {
+              if (real.conclusion === 'success') {
+                core.info(`The newest comparison of ${short} passed (${real.html_url}); carrying that forward.`);
+                await core.summary.addRaw(`Title, description or label edit: carried forward the newest comparison of ${short}, which passed: ${real.html_url}.`).write();
+                return;
+              }
+              core.setFailed(`The newest comparison of ${short} ended "${real.conclusion}" (${real.html_url}). Fix the PR and push, or add the "rerun visual regression" label to compare again.`);
+            } else if (found.real || found.unknown) {
+              core.setFailed(`The comparison of ${short} was still running after 40 minutes. Add the "rerun visual regression" label once it has finished.`);
+            } else {
+              core.setFailed(`${short} hasn't been compared yet. Add the "rerun visual regression" label to the PR to compare it.`);
+            }
       # The default checkout for pull_request is the PR merged into its base,
       # so comparing it with the base shows exactly what the PR changes.
       - name: Checkout repository to workspace
+        if: steps.edit.outcome == 'skipped'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fetch the base commit
+        if: steps.edit.outcome == 'skipped'
         run: git fetch -q --depth=1 origin "$BASE_SHA"
       - name: Decide whether the PR can change anything visual
         id: scope
+        if: steps.edit.outcome == 'skipped'
+        env:
+          RERUN: ${{ github.event.action == 'labeled' && github.event.label.name == 'rerun visual regression' }}
         run: |
           slug=$(printf '%s' "$HEAD_REF" | sed -e 's#[^A-Za-z0-9._-]#-#g')
           echo "slug=${slug}" >> "$GITHUB_OUTPUT"
           changed=$(git diff --name-only "$BASE_SHA" HEAD)
           printf 'Files changed by this PR:\n%s\n' "$changed"
-          # Anything that feeds the CSS, JS or docs build.
-          if printf '%s\n' "$changed" | grep -qE '^(scss|js|site|build|dist)/|^(package\.json|package-lock\.json|hugo_template\.yml)$|^scripts/create-hugo-config\.sh$|^fork-vr/|^playwright\.fork-vr\.config\.ts$|^scripts/fork-vr|^\.github/workflows/fork-visual-regression\.yml$'; then
-            echo "visual=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "visual=false" >> "$GITHUB_OUTPUT"
-            echo "No file that affects the docs' appearance changed; skipping the comparison."
+          # Deny by default: these files can't change how the docs look, and
+          # anything else runs the comparison, including any file added later
+          # that nobody listed here. Keep this list short and certain.
+          non_visual() {
+            case "$1" in
+              .github/workflows/fork-visual-regression.yml) return 1 ;;
+              .github/*) return 0 ;;
+              site/*) return 1 ;;
+              *.md | LICENSE) return 0 ;;
+              .eslintignore | .eslintrc.json | .stylelintignore | .stylelintrc.json) return 0 ;;
+              .gitattributes | .gitignore) return 0 ;;
+              Dockerfile | linkinator.config.json) return 0 ;;
+              # Upstream's own visual regression setup (fork-vr/ uses only tests/utils/).
+              playwright.config.ts | tests/global-setup.ts | tests/visual-regression.spec.ts) return 0 ;;
+              # Scripts for the Docker container, linting, upstream's visual
+              # regression and releases; fork-vr.sh runs none of them.
+              # fork-pages-publish.sh stays off: this workflow runs it.
+              scripts/build-cdn-assets.sh | scripts/build-container.sh | scripts/build-review-site.sh) return 0 ;;
+              scripts/copy-npm-config.sh | scripts/create-release.sh | scripts/expose-review-site.sh) return 0 ;;
+              scripts/lint.sh | scripts/serve-review-site.sh | scripts/vr-url-test.sh) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+          visual=false
+          while IFS= read -r file; do
+            if [ -n "$file" ] && ! non_visual "$file"; then
+              echo "Can affect the docs' appearance: ${file}"
+              visual=true
+            fi
+          done <<< "$changed"
+          # An explicit rerun always compares, whatever the PR changes.
+          if [ "$visual" = false ] && [ "$RERUN" = true ]; then
+            echo "Every changed file is on the non-visual list, but the rerun label asks for a comparison; comparing."
+            visual=true
+          elif [ "$visual" = false ]; then
+            echo "Every changed file is on the non-visual list; skipping the comparison."
           fi
+          echo "visual=${visual}" >> "$GITHUB_OUTPUT"
       - name: Set up Node.js
         if: steps.scope.outputs.visual == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -139,8 +302,11 @@ jobs:
           script: |
             const fs = require('fs');
             const marker = '<!-- fork-visual-regression -->';
-            const pr = context.payload.pull_request;
-            const sha = pr.head.sha.slice(0, 7);
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo,
+              pull_number: Number(process.env.PR_NUMBER),
+            });
+            const sha = process.env.PR_HEAD_SHA.slice(0, 7);
             const base = pr.base.ref;
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const preview = `${process.env.AZ_PAGES_HOST}/${process.env.AZ_PAGES_REPO}/${process.env.SLUG}`;
@@ -179,17 +345,34 @@ jobs:
 
             const comments = await github.paginate(github.rest.issues.listComments, {
               ...context.repo,
-              issue_number: context.issue.number,
+              issue_number: pr.number,
               per_page: 100,
             });
             const existing = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(marker));
             if (existing) {
               await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
             } else {
-              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+              await github.rest.issues.createComment({ ...context.repo, issue_number: pr.number, body });
             }
       - name: Fail if the comparison broke
         if: steps.scope.outputs.visual == 'true' && steps.vr.outputs.status != '0'
         run: |
           echo "::error::The visual regression run broke (exit status ${{ steps.vr.outputs.status }}). See the errors above and in the PR comment."
           exit 1
+      # Take the rerun label off again, ready for next time. Changes made with
+      # the workflow's own token don't start workflows, so this doesn't
+      # trigger another run.
+      - name: Remove the rerun label
+        if: always() && github.event.action == 'labeled' && github.event.label.name == 'rerun visual regression'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            try {
+              await github.rest.issues.removeLabel({
+                ...context.repo,
+                issue_number: Number(process.env.PR_NUMBER),
+                name: 'rerun visual regression',
+              });
+            } catch (e) {
+              if (e.status !== 404) throw e;
+            }
