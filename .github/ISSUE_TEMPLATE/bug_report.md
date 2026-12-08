@@ -38,7 +38,8 @@ Notes for agents and people filling this in:
 
 ### Minimal reproduction
 
-<!-- The smallest HTML that shows the bug, loading Arizona Bootstrap from the CDN or a built dist/.
+<!-- The smallest HTML that shows the bug, loading Arizona Bootstrap from the CDN
+     (https://cdn.digital.arizona.edu/lib/arizona-bootstrap/<version>/css/arizona-bootstrap.min.css) or a built dist/.
      Or a command, e.g. "npm run dist" with its error output. "None" if the steps above are enough. -->
 
 ```html
