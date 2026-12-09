@@ -56,23 +56,28 @@ size_mb () {
 # came from <workflow> (path in the repository). The API's name filter is an
 # exact match.
 newest_artifact () {
-  local name="$1" branch="$2" workflow="$3" id run bytes path head
-  while read -r id run bytes; do
-    [ -n "$id" ] || continue
-    read -r path head < <(gh api "repos/${repo}/actions/runs/${run}" \
-      --jq '"\(.path) \(.head_repository.full_name)"')
-    if [ "$path" = "$workflow" ] && [ "$head" = "$repo" ]; then
-      echo "$id $run $bytes"
-      return
-    fi
-    echo "Ignoring artifact ${name} from run ${run} (${path}, ${head})." >&2
-  done < <(AZ_BRANCH="$branch" gh api -X GET "repos/${repo}/actions/artifacts" -f name="$name" -f per_page=100 \
+  local name="$1" branch="$2" workflow="$3" list meta id run bytes path head
+  # Capture each response first: a failed request must stop the deploy, not
+  # look like "no artifact" and drop a live preview from the site.
+  list=$(AZ_BRANCH="$branch" gh api -X GET "repos/${repo}/actions/artifacts" -f name="$name" -f per_page=100 \
     --jq '[.artifacts[]
       | select((.expired | not)
         and .workflow_run.head_repository_id == .workflow_run.repository_id
         and .workflow_run.head_branch == env.AZ_BRANCH)]
       | sort_by(.created_at) | reverse | .[]
-      | "\(.id) \(.workflow_run.id) \(.size_in_bytes)"')
+      | "\(.id) \(.workflow_run.id) \(.size_in_bytes)"') \
+    || errorexit "Listing the artifacts named ${name} failed."
+  while read -r id run bytes; do
+    [ -n "$id" ] || continue
+    meta=$(gh api "repos/${repo}/actions/runs/${run}" --jq '"\(.path) \(.head_repository.full_name)"') \
+      || errorexit "Reading run ${run} (artifact ${name}) failed."
+    read -r path head <<< "$meta"
+    if [ "$path" = "$workflow" ] && [ "$head" = "$repo" ]; then
+      echo "$id $run $bytes"
+      return
+    fi
+    echo "Ignoring artifact ${name} from run ${run} (${path}, ${head})." >&2
+  done <<< "$list"
 }
 
 # Download artifact <id> and unpack it into <dir>.
@@ -122,14 +127,14 @@ while IFS= read -r branch; do
   fi
   seen[$slug]="$branch"
 
-  found=$(newest_artifact "pages-preview-${slug}" "$branch" .github/workflows/fork-preview.yml)
+  found=$(newest_artifact "pages-preview-${slug}" "$branch" .github/workflows/fork-preview.yml) || exit 1
   if [ -n "$found" ]; then
     read -r id run bytes <<< "$found"
     unpack "$id" "${site}/${slug}"
     echo "Preview:   ${branch} (run ${run})"
   fi
 
-  found=$(newest_artifact "pages-vr-report-${slug}" "$branch" .github/workflows/fork-visual-regression.yml)
+  found=$(newest_artifact "pages-vr-report-${slug}" "$branch" .github/workflows/fork-visual-regression.yml) || exit 1
   if [ -n "$found" ]; then
     read -r id run bytes <<< "$found"
     dir="${site}/vr-reports/${slug}"
