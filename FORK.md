@@ -18,6 +18,33 @@ the link on each pull request when it's opened:
 The upstream review site, CDN deploy and release workflows are disabled in this
 fork's Actions settings.
 
+## Lint checks
+
+Every push and pull request runs each linter as its own check
+(`.github/workflows/fork-lint.yml`). The check's name says which npm script to
+run to reproduce a failure:
+
+| Check | Reproduce with |
+|---|---|
+| Lint / CSS & SCSS (Stylelint) | `npm run css-lint-stylelint` |
+| Lint / Unused SCSS variables (fusv) | `npm run css-lint-vars` |
+| Lint / JavaScript (ESLint) | `npm run js-lint` |
+| Lint / Docs HTML (vnu) | `npm run docs-vnu` |
+| Lint / Docs links (linkinator) | `npm run docs-linkinator` |
+
+The two docs checks run on the built docs. Build them the way the checks do
+first:
+
+```bash
+AZ_SITE_HOST=internal_files npm run docs-serve-config
+npm run dist && npm run docs-build
+```
+
+The HTML validator (vnu) needs Java, and a UTF-8 locale: under a POSIX/C
+locale its ignore list (`build/vnu-jar.mjs`) matches nothing and it reports
+hundreds of errors upstream means to skip. If that happens, run it with
+`LC_ALL=C.UTF-8`.
+
 ## Visual regression
 
 Every pull request gets a visual regression check
