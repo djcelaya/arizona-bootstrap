@@ -15,6 +15,10 @@
 # deploy. A branch that isn't pushed to for longer than the artifact retention
 # period (90 days by default) loses its preview until its next push.
 #
+# Only artifacts from runs of this repository's own branches, made by the
+# expected workflow, are used: a pull request from another repository runs its
+# own copy of the workflows and could upload an artifact under any name.
+#
 # Every deploy rebuilds the whole site from artifacts, so runs never need to
 # merge with each other: one deploy at a time, and a run that waits behind
 # another is replaced by any newer one (it would deploy the same thing).

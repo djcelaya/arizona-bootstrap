@@ -49,11 +49,30 @@ size_mb () {
   du -sm "$1" | cut -f1
 }
 
-# Newest unexpired artifact with this exact name, as "<id> <run id>", or
-# nothing. The API's name filter is an exact match.
+# Newest trustworthy artifact with this exact name, as "<id> <run id>
+# <bytes>", or nothing. A pull request from another repository runs its own
+# copy of the workflows here and can upload an artifact with any name, so a
+# candidate counts only if its run was for <branch> of this repository and
+# came from <workflow> (path in the repository). The API's name filter is an
+# exact match.
 newest_artifact () {
-  gh api -X GET "repos/${repo}/actions/artifacts" -f name="$1" -f per_page=100 \
-    --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | select(. != null) | "\(.id) \(.workflow_run.id)"'
+  local name="$1" branch="$2" workflow="$3" id run bytes path head
+  while read -r id run bytes; do
+    [ -n "$id" ] || continue
+    read -r path head < <(gh api "repos/${repo}/actions/runs/${run}" \
+      --jq '"\(.path) \(.head_repository.full_name)"')
+    if [ "$path" = "$workflow" ] && [ "$head" = "$repo" ]; then
+      echo "$id $run $bytes"
+      return
+    fi
+    echo "Ignoring artifact ${name} from run ${run} (${path}, ${head})." >&2
+  done < <(AZ_BRANCH="$branch" gh api -X GET "repos/${repo}/actions/artifacts" -f name="$name" -f per_page=100 \
+    --jq '[.artifacts[]
+      | select((.expired | not)
+        and .workflow_run.head_repository_id == .workflow_run.repository_id
+        and .workflow_run.head_branch == env.AZ_BRANCH)]
+      | sort_by(.created_at) | reverse | .[]
+      | "\(.id) \(.workflow_run.id) \(.size_in_bytes)"')
 }
 
 # Download artifact <id> and unpack it into <dir>.
@@ -61,7 +80,7 @@ unpack () {
   local id="$1" dir="$2"
   gh api "repos/${repo}/actions/artifacts/${id}/zip" > "${work}/artifact.zip"
   mkdir -p "$dir"
-  unzip -q "${work}/artifact.zip" -d "$dir"
+  unzip -q -o "${work}/artifact.zip" -d "$dir"
   rm -f "${work}/artifact.zip"
 }
 
@@ -85,6 +104,7 @@ HTML
 
 declare -A report_link=()
 declare -A report_branch=()
+declare -A seen=()
 
 branches=$(gh api --paginate "repos/${repo}/branches?per_page=100" --jq '.[].name')
 while IFS= read -r branch; do
@@ -95,21 +115,32 @@ while IFS= read -r branch; do
       echo "Skipping branch '${branch}': no site folder can be named '${slug}'."
       continue ;;
   esac
+  # Two branches can share a slug (a/b and a-b). Only the first gets it.
+  if [ -n "${seen[$slug]:-}" ]; then
+    echo "Skipping branch '${branch}': '${seen[$slug]}' already uses the folder '${slug}'."
+    continue
+  fi
+  seen[$slug]="$branch"
 
-  found=$(newest_artifact "pages-preview-${slug}")
+  found=$(newest_artifact "pages-preview-${slug}" "$branch" .github/workflows/fork-preview.yml)
   if [ -n "$found" ]; then
-    read -r id run <<< "$found"
+    read -r id run bytes <<< "$found"
     unpack "$id" "${site}/${slug}"
     echo "Preview:   ${branch} (run ${run})"
   fi
 
-  found=$(newest_artifact "pages-vr-report-${slug}")
+  found=$(newest_artifact "pages-vr-report-${slug}" "$branch" .github/workflows/fork-visual-regression.yml)
   if [ -n "$found" ]; then
-    read -r id run <<< "$found"
+    read -r id run bytes <<< "$found"
     dir="${site}/vr-reports/${slug}"
-    unpack "$id" "$dir"
     link="${server}/${repo}/actions/runs/${run}/artifacts/${id}"
-    mb=$(size_mb "$dir")
+    # Reports are uploaded uncompressed, so the artifact's size is the
+    # report's: don't download one that is too big anyway.
+    mb=$(( (bytes + 1048575) / 1048576 ))
+    if [ "$mb" -le "$report_max_mb" ]; then
+      unpack "$id" "$dir"
+      mb=$(size_mb "$dir")
+    fi
     if [ "$mb" -gt "$report_max_mb" ]; then
       stub_report "$dir" "$slug" "${mb} MB" "$link"
       echo "VR report: ${branch} (run ${run}): ${mb} MB, linked for download instead"
