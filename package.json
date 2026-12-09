@@ -64,12 +64,12 @@
   },
   "license": "MIT",
   "homepage": "https://github.com/az-digital/arizona-bootstrap",
-  "dependencies": {},
   "peerDependencies": {
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.8"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@babel/cli": "^7.29.7",
     "@babel/core": "^7.29.7",
     "@babel/preset-env": "^7.29.7",
