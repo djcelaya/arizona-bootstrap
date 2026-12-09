@@ -14,9 +14,20 @@
 # after this run. Nothing is committed to the repository. A deleted branch's
 # report drops out of the next deploy.
 #
-# The check passes whenever the comparison ran, changes or not: on a PR meant
-# to change styles, differences are the expected outcome. It fails only when
-# something broke (build error, page failing to load, crash).
+# The check fails when pages look different, until a person approves the
+# differences (#45):
+# - No changed, new or removed pages: pass.
+# - Changed, new or removed pages: fail, and the PR comment says how to
+#   approve. A reviewer looks at the report and, if the differences are
+#   intended, adds the label "visual changes approved". That run doesn't
+#   compare again; it carries the newest comparison forward and passes because
+#   of the label.
+# - A new push or a new base removes the label (it approved what the old
+#   commit looked like), so changed pages fail again until someone re-approves.
+# - Unstable pages (never settled into two identical screenshots) are only
+#   reported. They are noise more often than real changes (#43).
+# It also fails when something broke (build error, page failing to load,
+# crash); the label doesn't approve that.
 #
 # The comparison is always against the branch the PR targets (its base), so a
 # stacked PR is compared with the branch it merges into, not with main. It
@@ -42,8 +53,9 @@ on:
   pull_request:
     # edited: rerun when the PR's base branch is changed (e.g. retargeting a
     # stacked PR). labeled: rerun when "rerun visual regression" is added.
-    # Title and description edits and other label changes only carry the last
-    # result forward (see "Carry the last result forward" below).
+    # Title and description edits and other label changes, including adding
+    # or removing "visual changes approved", only carry the last result
+    # forward (see "Carry the last result forward" below).
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 
 # A newer push (or base change, or rerun label) on the same PR makes an older
@@ -83,6 +95,7 @@ jobs:
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      APPROVAL_LABEL: visual changes approved
     steps:
       # The job publishes a report and comments, which a PR from another
       # repository can't be trusted to do. Fail rather than skip, so such a PR
@@ -111,6 +124,26 @@ jobs:
         with:
           script: |
             const name = 'Compare docs screenshots with base';
+            const APPROVAL_STEP = 'Require approval for visual changes';
+            const APPROVAL_LABEL = process.env.APPROVAL_LABEL;
+            // Rewrites the approval note in the PR comment, if the comment is
+            // about this commit (a newer comparison may not have commented yet).
+            const setApprovalNote = async (issue_number, approved, by) => {
+              const marker = '<!-- fork-visual-regression -->';
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                ...context.repo, issue_number, per_page: 100,
+              });
+              const comment = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(marker));
+              const note = /<!-- vr-approval -->[\s\S]*?<!-- \/vr-approval -->/;
+              if (!comment || !comment.body.includes(`<!-- vr-sha:${sha} -->`) || !note.test(comment.body)) return;
+              const text = approved
+                ? `✅ **Approved:** the **${APPROVAL_LABEL}** label${by ? ` (added by **${by}**)` : ''} accepts these differences for ${short}. A new push removes it.`
+                : `⏳ **Needs approval:** review the report and the links below. If every difference is intended, add the label **${APPROVAL_LABEL}** to this PR. The check then passes without comparing again. A new push removes the label.`;
+              const body = comment.body.replace(note, `<!-- vr-approval -->${text}<!-- /vr-approval -->`);
+              if (body !== comment.body) {
+                await github.rest.issues.updateComment({ ...context.repo, comment_id: comment.id, body });
+              }
+            };
             // This step's own name: a job that ran it carried a result
             // forward instead of comparing.
             const carryStep = 'Carry the last result forward (edit or label change)';
@@ -179,17 +212,64 @@ jobs:
             }
 
             const { real } = found;
-            if (real && real.status === 'completed') {
-              if (real.conclusion === 'success') {
-                core.info(`The newest comparison of ${short} passed (${real.html_url}); carrying that forward.`);
-                await core.summary.addRaw(`Title, description or label edit: carried forward the newest comparison of ${short}, which passed: ${real.html_url}.`).write();
+            if (!real || real.status !== 'completed') {
+              if (found.real || found.unknown) {
+                core.setFailed(`The comparison of ${short} was still running after 40 minutes. Add the "rerun visual regression" label once it has finished.`);
+              } else {
+                core.setFailed(`${short} hasn't been compared yet. Add the "rerun visual regression" label to the PR to compare it.`);
+              }
+              return;
+            }
+
+            // Did that comparison find changed, new or removed pages? Its
+            // approval step runs only then. Comparisons from before this step
+            // existed count as finding none, as they did then.
+            const { data: job } = await github.rest.actions.getJobForWorkflowRun({ ...context.repo, job_id: real.id });
+            const steps = job.steps || [];
+            const approvalStep = steps.find((s) => s.name === APPROVAL_STEP);
+            const differs = Boolean(approvalStep && approvalStep.conclusion !== 'skipped');
+            // Anything else that failed (a build error, a page that didn't
+            // load) is not something the label can approve.
+            const broke = steps.some((s) => s.name !== APPROVAL_STEP && s.conclusion === 'failure');
+
+            if (differs && !broke && ['success', 'failure'].includes(real.conclusion)) {
+              const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: Number(process.env.PR_NUMBER) });
+              const approved = pr.labels.some((l) => l.name === APPROVAL_LABEL);
+              const by = context.payload.action === 'labeled' && context.payload.label?.name === APPROVAL_LABEL
+                ? context.payload.sender?.login : '';
+              await setApprovalNote(pr.number, approved, by);
+              if (approved) {
+                core.info(`The newest comparison of ${short} found visual changes (${real.html_url}), and the "${APPROVAL_LABEL}" label approves them.`);
+                await core.summary.addRaw(`Visual changes in ${short} approved with the "${APPROVAL_LABEL}" label. Comparison: ${real.html_url}.`).write();
                 return;
               }
-              core.setFailed(`The newest comparison of ${short} ended "${real.conclusion}" (${real.html_url}). Fix the PR and push, or add the "rerun visual regression" label to compare again.`);
-            } else if (found.real || found.unknown) {
-              core.setFailed(`The comparison of ${short} was still running after 40 minutes. Add the "rerun visual regression" label once it has finished.`);
-            } else {
-              core.setFailed(`${short} hasn't been compared yet. Add the "rerun visual regression" label to the PR to compare it.`);
+              core.setFailed(`The newest comparison of ${short} found visual changes (${real.html_url}). Review the report linked in the PR comment. If the changes are intended, add the "${APPROVAL_LABEL}" label.`);
+              return;
+            }
+            if (real.conclusion === 'success') {
+              core.info(`The newest comparison of ${short} passed (${real.html_url}); carrying that forward.`);
+              await core.summary.addRaw(`Title, description or label edit: carried forward the newest comparison of ${short}, which passed: ${real.html_url}.`).write();
+              return;
+            }
+            core.setFailed(`The newest comparison of ${short} ended "${real.conclusion}" (${real.html_url}). Fix the PR and push, or add the "rerun visual regression" label to compare again.`);
+      # The approval label approves what one commit looks like against one
+      # base. A new push or a new base can change other pages, so take the
+      # label off before comparing again. Changes made with the workflow's own
+      # token don't start workflows, so this starts no "unlabeled" run.
+      - name: Reset the approval of visual changes (new commit or base)
+        if: github.event.action == 'synchronize' || (github.event.action == 'edited' && github.event.changes.base)
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            try {
+              await github.rest.issues.removeLabel({
+                ...context.repo,
+                issue_number: Number(process.env.PR_NUMBER),
+                name: process.env.APPROVAL_LABEL,
+              });
+              core.info(`Removed the "${process.env.APPROVAL_LABEL}" label.`);
+            } catch (e) {
+              if (e.status !== 404) throw e;
             }
       # The default checkout for pull_request is the PR merged into its base,
       # so comparing it with the base shows exactly what the PR changes.
@@ -287,6 +367,13 @@ jobs:
           echo "status=${status}" >> "$GITHUB_OUTPUT"
           if [ -f .vr-baselines/summary.json ]; then
             echo "summary=true" >> "$GITHUB_OUTPUT"
+            # Changed, new and removed pages need a person's approval.
+            # Unstable pages are only reported (#43).
+            differs=$(node -e '
+              const s = require("./.vr-baselines/summary.json");
+              console.log(s.changed.length + s.new.length + s.removed.length > 0);
+            ')
+            echo "differs=${differs}" >> "$GITHUB_OUTPUT"
           fi
       # Upload something whenever the comparison was decided, so the newest
       # artifact of the branch replaces any older report on the site: the
@@ -309,7 +396,7 @@ jobs:
           if [ "$HAS_SUMMARY" = 'true' ]; then
             found=$(node -e '
               const s = require("./.vr-baselines/summary.json");
-              console.log(s.changed.length + s.unstable.length + s.errors.length > 0);
+              console.log(s.changed.length + s.new.length + s.removed.length + s.unstable.length + s.errors.length > 0);
             ')
           fi
           publish=false
@@ -383,11 +470,26 @@ jobs:
               const s = JSON.parse(fs.readFileSync('.vr-baselines/summary.json', 'utf8'));
               const reportUrl = process.env.VR_REPORT_URL;
               const report = reportUrl ? ` Before, after and diff images: [visual regression report](${reportUrl}) (online a minute or two after this check finishes).` : '';
-              if (s.changed.length + s.unstable.length + s.errors.length === 0) {
+              const differs = s.changed.length + s.new.length + s.removed.length > 0;
+              if (!differs && s.unstable.length + s.errors.length === 0) {
                 parts.push(`**Visual regression:** ✅ no visual changes in ${s.compared} pages compared with \`${base}\` (${sha}).`);
               } else {
                 const icon = s.errors.length ? '❌' : '🔍';
-                parts.push(`**Visual regression:** ${icon} ${s.changed.length} of ${s.compared} pages look different from \`${base}\` (${sha}).${report}`);
+                const counts = [`${s.changed.length} of ${s.compared} pages look different from \`${base}\``];
+                if (s.new.length) counts.push(`${s.new.length} new`);
+                if (s.removed.length) counts.push(`${s.removed.length} removed`);
+                parts.push(`**Visual regression:** ${icon} ${counts.join(', ')} (${sha}).${report}`);
+              }
+              // Changed, new or removed pages fail the check until a person
+              // approves them with the label. The carry-forward step rewrites
+              // this note when the label is added or removed.
+              if (differs) {
+                const label = process.env.APPROVAL_LABEL;
+                const approved = pr.labels.some((l) => l.name === label);
+                const text = approved
+                  ? `✅ **Approved:** the **${label}** label accepts these differences for ${sha}. A new push removes it.`
+                  : `⏳ **Needs approval:** review the report and the links below. If every difference is intended, add the label **${label}** to this PR. The check then passes without comparing again. A new push removes the label.`;
+                parts.push(`<!-- vr-approval -->${text}<!-- /vr-approval -->`);
               }
               if (s.changed.length) parts.push(`**Changed** (links open this PR's preview):\n${list(s.changed, true)}`);
               if (s.new.length) parts.push(`**New pages** (not in \`${base}\`, not compared):\n${list(s.new, true)}`);
@@ -399,7 +501,7 @@ jobs:
               }
             }
             parts.push(`<sub>[Run log](${runUrl}) · reproduce locally: \`scripts/fork-vr.sh --base origin/${base}\`</sub>`);
-            const body = `${marker}\n${parts.join('\n\n')}`;
+            const body = `${marker}\n<!-- vr-sha:${process.env.PR_HEAD_SHA} -->\n${parts.join('\n\n')}`;
 
             const comments = await github.paginate(github.rest.issues.listComments, {
               ...context.repo,
@@ -417,6 +519,25 @@ jobs:
         run: |
           echo "::error::The visual regression run broke (exit status ${{ steps.vr.outputs.status }}). See the errors above and in the PR comment."
           exit 1
+      # Changed, new or removed pages fail the check unless the approval label
+      # is on the PR now. The label is read when this step runs, not from the
+      # event, so a label added during the comparison counts. The carry-forward
+      # step above finds this step by name: it ran only when pages differ.
+      - name: Require approval for visual changes
+        if: always() && steps.vr.outputs.differs == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const label = process.env.APPROVAL_LABEL;
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo,
+              pull_number: Number(process.env.PR_NUMBER),
+            });
+            if (pr.labels.some((l) => l.name === label)) {
+              core.info(`Pages look different, and the "${label}" label approves that.`);
+              return;
+            }
+            core.setFailed(`Pages look different from the base. Review the report linked in the PR comment. If every difference is intended, add the "${label}" label to the PR; the check then passes without comparing again.`);
       # Take the rerun label off again, ready for next time. Changes made with
       # the workflow's own token don't start workflows, so this doesn't
       # trigger another run.
