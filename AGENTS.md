@@ -28,7 +28,7 @@ Run the narrowest check that covers the change. Report what you ran and what you
 
 - `scss/arizona-bootstrap.scss`: the Sass entry point. Read it to see the import order.
 - `scss/_design-tokens.scss`: Arizona Digital design tokens, copied from [az-digital/design](https://github.com/az-digital/design). Do not edit it by hand. Copy the source file again to update it.
-- `scss/_design-tokens-headings.scss`: a temporary early copy of heading tokens from an unmerged az-digital/design PR, with two local changes its header explains (`!default`, and `calc()` around clamp() middles for Hugo's libsass). Keep those changes if you edit it. Delete the file once `_design-tokens.scss` has the heading tokens.
+- `scss/_design-tokens-headings.scss`: a temporary early copy of heading tokens from an unmerged az-digital/design PR, with two local changes its header explains (`!default`, and `calc()` around clamp() middles for Hugo's libsass). Keep those changes if you edit it. Once `_design-tokens.scss` has the heading tokens, delete the file, its `@import` in `scss/custom/_variables.scss`, and its line in `.stylelintignore`, as the file's header says.
 - `scss/custom/`: Arizona components and additions (`_navbar.scss`, `_callouts.scss`, `_background-wrapper.scss` and others). `scss/custom/_variables.scss` holds Arizona variables.
 - `scss/override/`: changes to Bootstrap's own components and variables. `scss/override/_variables.scss` sets Bootstrap variable defaults.
 - `scss/mixins/`: Arizona mixins. `scss/deprecated/`: styles kept for old markup. Do not add new features there.
