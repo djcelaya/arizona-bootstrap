@@ -27,7 +27,7 @@ To use them, give your assistant the URL of `llms.txt` and ask it to read the pa
 
 ## Agent guidance for contributors
 
-The Arizona Bootstrap repository has an `AGENTS.md` file at its root. AI coding agents such as Claude Code, Codex, Cursor and GitHub Copilot read it when they work in the repository. It lists the build commands, where the Sass, JavaScript and docs live, the code conventions, files not to edit, and how changes can affect Arizona Quickstart and the Arizona Digital Design System. A `CLAUDE.md` file points Claude Code to the same guidance.
+The Arizona Bootstrap repository has an [`AGENTS.md`]({{< param "repo" >}}/blob/main/AGENTS.md) file at its root. AI coding agents such as Claude Code, Codex, Cursor and GitHub Copilot read it when they work in the repository. It lists the build commands, where the Sass, JavaScript and docs live, the code conventions, files not to edit, and how changes can affect Arizona Quickstart and the Arizona Digital Design System. A `CLAUDE.md` file points Claude Code to the same guidance.
 
 ## Review AI output
 
