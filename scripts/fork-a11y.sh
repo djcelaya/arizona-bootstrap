@@ -4,7 +4,7 @@
 # a11y.sh: automated accessibility check of the docs with axe-core.
 #
 # Usage:
-#   fork/a11y/a11y.sh [--base <git-revision> | --no-base] [--grep <regex>]
+#   scripts/fork-a11y.sh [--base <git-revision> | --no-base] [--grep <regex>]
 #
 #   --base     What to compare against (default: origin/main). It is checked
 #              out into a temporary git worktree and built there.
@@ -35,7 +35,7 @@
 
 set -euo pipefail
 
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/.."
 root=$(pwd)
 
 errorexit () {
@@ -43,7 +43,7 @@ errorexit () {
   exit 2
 }
 
-usage='Usage: fork/a11y/a11y.sh [--base <git-revision> | --no-base] [--grep <regex>]'
+usage='Usage: scripts/fork-a11y.sh [--base <git-revision> | --no-base] [--grep <regex>]'
 base_rev='origin/main'
 grep_arg=''
 while [ $# -gt 0 ]; do
@@ -107,7 +107,7 @@ serve () {
 }
 
 scan () {
-  node fork/a11y/scan.mjs "$1" "http://localhost:$2" "$3" "$grep_arg" \
+  node scripts/fork-a11y-scan.mjs "$1" "http://localhost:$2" "$3" "$grep_arg" \
     || errorexit "Scanning ${1} failed."
 }
 
@@ -141,7 +141,7 @@ if [ -n "$base_rev" ]; then
 fi
 
 echo >&2
-node fork/a11y/compare.mjs "$before" "${out}/after.json" "$out"
+node scripts/fork-a11y-compare.mjs "$before" "${out}/after.json" "$out"
 
 node -e '
   const s = require(process.argv[1]);

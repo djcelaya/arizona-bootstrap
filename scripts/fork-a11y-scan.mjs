@@ -2,9 +2,9 @@
 /* eslint-env node */
 /* eslint-disable no-console -- A command-line tool. */
 // Scans every page of a built, locally served docs site with axe-core and
-// writes the violations to a JSON file. Used by fork/a11y/a11y.sh; see there.
+// writes the violations to a JSON file. Used by scripts/fork-a11y.sh; see there.
 //
-// Usage: node fork/a11y/scan.mjs <site dir> <served at URL> <output.json> [page regex]
+// Usage: node scripts/fork-a11y-scan.mjs <site dir> <served at URL> <output.json> [page regex]
 import fs from 'node:fs'
 import path from 'node:path'
 import { chromium } from '@playwright/test'
@@ -12,7 +12,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 
 const [siteDir, baseUrl, outFile, grep] = process.argv.slice(2)
 if (!siteDir || !baseUrl || !outFile) {
-  console.error('Usage: node fork/a11y/scan.mjs <site dir> <served at URL> <output.json> [page regex]')
+  console.error('Usage: node scripts/fork-a11y-scan.mjs <site dir> <served at URL> <output.json> [page regex]')
   process.exit(2)
 }
 

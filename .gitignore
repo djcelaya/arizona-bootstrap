@@ -53,5 +53,5 @@ Thumbs.db
 /.vr-baselines/
 /tests/.vr-pages.json
 
-# Fork accessibility check output (fork/a11y/a11y.sh)
+# Fork accessibility check output (scripts/fork-a11y.sh)
 /.a11y/

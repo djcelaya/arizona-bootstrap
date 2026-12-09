@@ -2,8 +2,8 @@
 #
 # Builds the PR's base and the PR itself on the runner, serves both locally,
 # scans every docs page of each with axe-core (WCAG 2.0-2.2 level A and AA
-# rules), and compares them (fork/a11y/a11y.sh; reproduce locally with
-# `fork/a11y/a11y.sh --base origin/main`).
+# rules), and compares them (scripts/fork-a11y.sh; reproduce locally with
+# `scripts/fork-a11y.sh --base origin/main`).
 #
 # The result goes in one PR comment, updated in place: the issues this PR
 # adds, the ones it fixes, and a count of every issue still in the docs.
@@ -43,7 +43,7 @@ jobs:
       - name: Refuse pull requests from other repositories
         if: github.event.pull_request.head.repo.full_name != github.repository
         run: |
-          echo "::error::Not scanned: this PR comes from another repository, and the scan only runs for branches in this one. Run fork/a11y/a11y.sh by hand."
+          echo "::error::Not scanned: this PR comes from another repository, and the scan only runs for branches in this one. Run scripts/fork-a11y.sh by hand."
           exit 1
       # The default checkout for pull_request is the PR merged into its base,
       # so comparing it with the base shows exactly what the PR changes.
@@ -60,11 +60,11 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Install Playwright's Chromium
         run: npx playwright install --with-deps chromium
-      - name: Scan and compare (fork/a11y/a11y.sh)
+      - name: Scan and compare (scripts/fork-a11y.sh)
         id: scan
         run: |
           set +e
-          fork/a11y/a11y.sh --base "$BASE_SHA"
+          scripts/fork-a11y.sh --base "$BASE_SHA"
           status=$?
           set -e
           echo "status=${status}" >> "$GITHUB_OUTPUT"
@@ -83,7 +83,7 @@ jobs:
             const result = fs.existsSync('.a11y/comment.md')
               ? fs.readFileSync('.a11y/comment.md', 'utf8')
               : `**Accessibility:** ❌ the scan didn't finish for ${sha}. See the [run log](${runUrl}).`;
-            const footer = `<sub>Compared with \`${base}\` at ${sha} · [run log](${runUrl}) · reproduce locally: \`fork/a11y/a11y.sh --base origin/${base}\`</sub>`;
+            const footer = `<sub>Compared with \`${base}\` at ${sha} · [run log](${runUrl}) · reproduce locally: \`scripts/fork-a11y.sh --base origin/${base}\`</sub>`;
             const body = `${marker}\n${result}\n\n${footer}`;
 
             const comments = await github.paginate(github.rest.issues.listComments, {

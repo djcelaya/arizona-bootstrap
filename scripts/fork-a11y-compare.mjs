@@ -1,25 +1,25 @@
 #!/usr/bin/env node
 /* eslint-env node */
 /* eslint-disable no-console -- A command-line tool. */
-// Compares two axe scans (fork/a11y/scan.mjs) of the docs, the PR's base
+// Compares two axe scans (scripts/fork-a11y-scan.mjs) of the docs, the PR's base
 // ("before") and the PR ("after"), and writes:
 //   summary.json  counts and the new and fixed issues
 //   comment.md    the PR comment (without the run link footer)
-// It prints the comment too. Used by fork/a11y/a11y.sh; see there.
+// It prints the comment too. Used by scripts/fork-a11y.sh; see there.
 //
 // An issue is one element failing one axe rule on one page. It is "new" if
 // the PR's build has it and the base's doesn't, compared by page, rule and
 // the element's HTML, so an issue doesn't turn "new" just because content
 // above it moved. Every issue on a page that only exists in the PR is new.
 //
-// Usage: node fork/a11y/compare.mjs <before.json | -> <after.json> <out dir>
+// Usage: node scripts/fork-a11y-compare.mjs <before.json | -> <after.json> <out dir>
 //   "-" for before: no base; every issue is reported as existing, none as new.
 import fs from 'node:fs'
 import path from 'node:path'
 
 const [beforeFile, afterFile, outDir] = process.argv.slice(2)
 if (!beforeFile || !afterFile || !outDir) {
-  console.error('Usage: node fork/a11y/compare.mjs <before.json | -> <after.json> <out dir>')
+  console.error('Usage: node scripts/fork-a11y-compare.mjs <before.json | -> <after.json> <out dir>')
   process.exit(2)
 }
 
@@ -165,7 +165,7 @@ const table = issues => {
   }
 
   if (rows.length > MAX_ROWS) {
-    lines.push(`| | …and ${rows.length - MAX_ROWS} more (run fork/a11y/a11y.sh locally for all of them) | | |`)
+    lines.push(`| | …and ${rows.length - MAX_ROWS} more (run scripts/fork-a11y.sh locally for all of them) | | |`)
   }
 
   return lines.join('\n')

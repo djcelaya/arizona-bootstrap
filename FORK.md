@@ -64,9 +64,9 @@ Run the same check locally (needs Playwright's Chromium:
 `npx playwright install chromium`):
 
 ```bash
-fork/a11y/a11y.sh --base origin/main                       # compare with main
-fork/a11y/a11y.sh --no-base                                # list every issue
-fork/a11y/a11y.sh --base origin/main --grep components/    # some pages only
+scripts/fork-a11y.sh --base origin/main                       # compare with main
+scripts/fork-a11y.sh --no-base                                # list every issue
+scripts/fork-a11y.sh --base origin/main --grep components/    # some pages only
 ```
 
 Results go to `.a11y/`: `comment.md` (what the PR comment says),
