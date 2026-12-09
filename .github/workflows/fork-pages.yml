@@ -1,0 +1,123 @@
+# Publishes the fork's GitHub Pages site: a preview of every branch and the
+# visual regression report of every branch that has one.
+#
+# Nothing is committed to the repository. fork-preview.yml and
+# fork-visual-regression.yml upload what they build as workflow artifacts
+# (pages-preview-<branch>, pages-vr-report-<branch>), and this workflow puts
+# the newest artifact of each branch that still exists together into one site
+# and deploys it with actions/deploy-pages (scripts/fork-pages-assemble.sh):
+#
+#   https://<owner>.github.io/<repo>/<branch>/              branch preview
+#   https://<owner>.github.io/<repo>/vr-reports/<branch>/   VR report
+#   https://<owner>.github.io/<repo>/                       redirects to main/
+#
+# (Slashes in branch names become -.) A deleted branch drops out of the next
+# deploy. A branch that isn't pushed to for longer than the artifact retention
+# period (90 days by default) loses its preview until its next push.
+#
+# Only artifacts from runs of this repository's own branches, made by the
+# expected workflow, are used: a pull request from another repository runs its
+# own copy of the workflows and could upload an artifact under any name.
+#
+# Every deploy rebuilds the whole site from artifacts, so runs never need to
+# merge with each other: one deploy at a time, and a run that waits behind
+# another is replaced by any newer one (it would deploy the same thing).
+#
+# One-time setup in the fork: Settings > Pages > Build and deployment >
+# Source: "GitHub Actions".
+#
+# workflow_run and delete always run this file from the default branch, so
+# the deploy comes from main, which the github-pages environment allows.
+#
+# The job is skipped outside forks, so this never runs in az-digital. Inside
+# the fork it runs on every event that starts this workflow, so it never shows
+# up as a skipped check (FORK.md, "Rules for fork workflows").
+name: Fork Pages site
+on:
+  workflow_run:
+    workflows: [Fork preview (GitHub Pages), Visual regression]
+    types: [completed]
+  delete:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Many finished runs change nothing on the site: a VR run that only carried
+  # a result forward (title edit, label), a run cancelled by a newer push, a
+  # PR from another repository. Rebuilding means downloading every preview
+  # and report, so the deploy job only rebuilds when the finished run
+  # uploaded something for the site. This check runs outside the deploy
+  # concurrency group, so a run with nothing to do never takes the place of
+  # a waiting deploy there.
+  check:
+    name: Check whether the site needs a rebuild
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      deploy: ${{ steps.needed.outputs.deploy }}
+    steps:
+      - name: Check whether the finished run changed the site
+        id: needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != 'workflow_run' ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          count=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts?per_page=100" \
+            --jq '[.artifacts[] | select(.name | startswith("pages-"))] | length')
+          if [ "$count" -gt 0 ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Run ${RUN_ID} uploaded nothing for the site; the site stays as it is."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    name: Build and deploy the Pages site
+    needs: check
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One deploy at a time. Every deploy rebuilds the whole site from the
+    # newest artifacts, so a waiting deploy replaced by a newer one loses
+    # nothing. A run with nothing to deploy gets a group of its own, so it
+    # can't replace a waiting deploy.
+    concurrency:
+      group: ${{ needs.check.outputs.deploy == 'true' && 'fork-pages' || format('fork-pages-noop-{0}', github.run_id) }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Nothing to deploy
+        if: needs.check.outputs.deploy != 'true'
+        run: echo "::notice::The finished run uploaded nothing for the site; the site stays as it is."
+      - name: Checkout repository to workspace
+        if: needs.check.outputs.deploy == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Put the newest previews and reports together
+        if: needs.check.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fork-pages-assemble.sh "${RUNNER_TEMP}/pages-site"
+      - name: Upload the site
+        if: needs.check.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/pages-site
+      - name: Deploy to GitHub Pages
+        id: deploy
+        if: needs.check.outputs.deploy == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
