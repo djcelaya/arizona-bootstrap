@@ -49,7 +49,9 @@ size_mb () {
   du -sm "$1" | cut -f1
 }
 
-# Newest trustworthy artifact with this exact name, as "<id> <run id>
+# Newest trustworthy artifact with this exact name (newest run first, so a
+# re-run of an old run can't bring back an old report; every page of results,
+# so a busy branch like main can't push its newest preview off the first), as "<id> <run id>
 # <bytes>", or nothing. A pull request from another repository runs its own
 # copy of the workflows here and can upload an artifact with any name, so a
 # candidate counts only if its run was for <branch> of this repository and
@@ -59,14 +61,16 @@ newest_artifact () {
   local name="$1" branch="$2" workflow="$3" list meta id run bytes path head
   # Capture each response first: a failed request must stop the deploy, not
   # look like "no artifact" and drop a live preview from the site.
-  list=$(AZ_BRANCH="$branch" gh api -X GET "repos/${repo}/actions/artifacts" -f name="$name" -f per_page=100 \
-    --jq '[.artifacts[]
+  # --jq runs once per page, so sort after collecting every page: by run id,
+  # then upload time, newest first.
+  list=$(AZ_BRANCH="$branch" gh api --paginate -X GET "repos/${repo}/actions/artifacts" -f name="$name" -f per_page=100 \
+    --jq '.artifacts[]
       | select((.expired | not)
         and .workflow_run.head_repository_id == .workflow_run.repository_id
-        and .workflow_run.head_branch == env.AZ_BRANCH)]
-      | sort_by(.created_at) | reverse | .[]
-      | "\(.id) \(.workflow_run.id) \(.size_in_bytes)"') \
+        and .workflow_run.head_branch == env.AZ_BRANCH)
+      | "\(.workflow_run.id) \(.created_at) \(.id) \(.size_in_bytes)"') \
     || errorexit "Listing the artifacts named ${name} failed."
+  list=$(printf '%s\n' "$list" | sort -k1,1nr -k2,2r | awk 'NF { print $3, $1, $4 }')
   while read -r id run bytes; do
     [ -n "$id" ] || continue
     meta=$(gh api "repos/${repo}/actions/runs/${run}" --jq '"\(.path) \(.head_repository.full_name)"') \

@@ -300,13 +300,21 @@ jobs:
           SLUG: ${{ steps.scope.outputs.slug }}
           HAS_SUMMARY: ${{ steps.vr.outputs.summary }}
           VISUAL: ${{ steps.scope.outputs.visual }}
+          VR_STATUS: ${{ steps.vr.outputs.status }}
         run: |
-          publish=false
-          if [ "$HAS_SUMMARY" = 'true' ] && [ -d .vr-baselines/report ]; then
-            publish=$(node -e '
+          # found: true when the comparison reported changed or unstable
+          # pages or errors, false when it found nothing, empty without a
+          # summary.
+          found=''
+          if [ "$HAS_SUMMARY" = 'true' ]; then
+            found=$(node -e '
               const s = require("./.vr-baselines/summary.json");
               console.log(s.changed.length + s.unstable.length + s.errors.length > 0);
             ')
+          fi
+          publish=false
+          if [ "$found" = 'true' ] && [ -d .vr-baselines/report ]; then
+            publish=true
           fi
           dir="${RUNNER_TEMP}/vr-report"
           rm -rf "$dir"
@@ -314,7 +322,9 @@ jobs:
             cp -r .vr-baselines/report "$dir"
             echo "VR_REPORT_URL=${AZ_PAGES_HOST}/${AZ_PAGES_REPO}/vr-reports/${SLUG}/" >> "$GITHUB_ENV"
           else
-            if [ "$HAS_SUMMARY" = 'true' ]; then
+            # "No visual changes" only for a comparison that finished cleanly
+            # and found nothing; anything else that ran says it didn't finish.
+            if [ "$found" = 'false' ] && [ "$VR_STATUS" = '0' ]; then
               what='No visual changes in the newest comparison'
             elif [ "$VISUAL" = 'true' ]; then
               what="The newest comparison didn't finish"
