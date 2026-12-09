@@ -47,7 +47,7 @@ jobs:
           slug=$(printf '%s' "$GITHUB_REF_NAME" | sed -e 's#[^A-Za-z0-9._-]#-#g')
           # vr-reports/ holds visual regression reports (fork-visual-regression.yml).
           case "$slug" in
-            ''|.|..|vr-reports|gh-pages) echo "Branch '${GITHUB_REF_NAME}' can't have a preview folder named '${slug}'."; exit 1 ;;
+            ''|.|..|vr-reports|gh-pages|index.html) echo "Branch '${GITHUB_REF_NAME}' can't have a preview folder named '${slug}'."; exit 1 ;;
           esac
           echo "AZ_SLUG=${slug}" >> "$GITHUB_ENV"
           echo "AZ_SITE_HOST=${AZ_PAGES_HOST}" >> "$GITHUB_ENV"

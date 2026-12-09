@@ -116,7 +116,7 @@ while IFS= read -r branch; do
   [ -n "$branch" ] || continue
   slug=$(printf '%s' "$branch" | sed -e 's#[^A-Za-z0-9._-]#-#g')
   case "$slug" in
-    ''|.|..|vr-reports|gh-pages)
+    ''|.|..|vr-reports|gh-pages|index.html)
       echo "Skipping branch '${branch}': no site folder can be named '${slug}'."
       continue ;;
   esac
