@@ -40,6 +40,7 @@ run to reproduce a failure:
 | Lint / JavaScript (ESLint) | `npm run js-lint` |
 | Lint / Docs HTML (vnu) | `npm run docs-vnu` |
 | Lint / Docs links (linkinator) | `npm run docs-linkinator` |
+| Lint / Color contrast (tokens) | `npm run css-compile && npm run css-contrast` |
 
 The two docs checks run on the built docs. Build them the way the checks do
 first:
@@ -53,6 +54,82 @@ The HTML validator (vnu) needs Java, and a UTF-8 locale: under a POSIX/C
 locale its ignore list (`build/vnu-jar.mjs`) matches nothing and it reports
 hundreds of errors upstream means to skip. If that happens, run it with
 `LC_ALL=C.UTF-8`.
+
+See [Color contrast](#color-contrast) for the contrast check.
+
+## Color contrast
+
+The **Lint / Color contrast (tokens)** check (`build/contrast-check.mjs`)
+computes the contrast of every text/background pairing the compiled theme
+generates, against WCAG 2.2 AA (4.5:1 for text). It reads
+`dist/css/arizona-bootstrap.css`, not the docs, so it covers pairings no docs
+page shows, and it names the color variable behind each failing color.
+
+```bash
+npx playwright install chromium   # once
+npm run css-compile
+npm run css-contrast              # add -- --json report.json for every ratio
+```
+
+Set `CONTRAST_CHROMIUM_PATH` to use a Chromium already on the machine (in a
+Claude cloud session: `/opt/pw-browsers/chromium`).
+
+Classes are found in the compiled CSS, so a new color or variant is checked
+without changing the script:
+
+| Group | Pairings |
+|---|---|
+| Buttons | Every `.btn-*` color variant at rest, on hover, on `:focus`, on keyboard focus (`:focus` and `:focus-visible` together) and when active |
+| Text on background | Every solid `.text-bg-*` helper (brand colors, grays, theme colors) |
+| Links on background | A plain link inside each `.text-bg-*` helper, at rest and on hover |
+| Alerts | Every `.alert-*`: its text, and its `.alert-link` at rest and on hover |
+| Colored links | Every `.link-*` color at rest, on hover and on focus |
+| Page | Body text, and links at rest, on hover and on focus |
+
+Colors are read from the rendered page, so a class that sets its colors
+directly is measured as correctly as one that uses Bootstrap's variables.
+Hover, focus, focus-visible and active are forced the way the browser DevTools' ":hov"
+toggles do. Backgrounds are composited from the pairing's element up through
+`<body>` (its `--bs-body-bg`). Variants made for dark backgrounds (`ON_DARK`
+in the script, such as `.btn-outline-white`) sit on `.bg-blue`. Not checked: the `-gradient-` and `-transparent-` helpers
+(their contrast depends on what's under them), disabled states (exempt in
+WCAG), focus rings and borders (non-text contrast, 3:1), and dark mode (off in
+this theme).
+
+`build/contrast-known-failures.json` lists the pairings that were already
+below 4.5:1 when the check was added. The check fails only on a pairing that
+isn't listed, so existing problems don't block unrelated PRs, and it says when
+a listed one starts to pass so the list can shrink. Fix a known failure, then
+remove its entry. `node build/contrast-check.mjs --update-known` regenerates
+the list, for a deliberate reset only.
+
+## Accessibility
+
+Every pull request gets an accessibility check
+(`.github/workflows/fork-a11y.yml`). It builds the docs from the PR's base and
+from the PR, scans every page of both with
+[axe-core](https://github.com/dequelabs/axe-core) (the WCAG 2.0 to 2.2 level A
+and AA rules), and posts one PR comment: the issues the PR adds, the ones it
+fixes, and a count of every issue still in the docs.
+
+The check fails only when the PR adds a **serious** or **critical** issue, or
+when the scan broke. Issues already on the base never fail it, so existing
+problems don't block unrelated work. Automated checks find some accessibility
+problems, not all: keyboard behavior, focus handling and whether alt text
+makes sense still need a person.
+
+Run the same check locally (needs Playwright's Chromium:
+`npx playwright install chromium`):
+
+```bash
+scripts/fork-a11y.sh --base origin/main                       # compare with main
+scripts/fork-a11y.sh --no-base                                # list every issue
+scripts/fork-a11y.sh --base origin/main --grep components/    # some pages only
+```
+
+Results go to `.a11y/`: `comment.md` (what the PR comment says),
+`summary.json` (every new and fixed issue) and the raw scans. The run
+rebuilds `dist/` in your checkout; `git checkout -- dist` undoes that.
 
 ## Visual regression
 
