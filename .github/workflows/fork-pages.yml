@@ -40,33 +40,26 @@ on:
   delete:
   workflow_dispatch:
 
-concurrency:
-  group: fork-pages
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
 jobs:
-  deploy:
-    name: Build and deploy the Pages site
+  # Many finished runs change nothing on the site: a VR run that only carried
+  # a result forward (title edit, label), a run cancelled by a newer push, a
+  # PR from another repository. Rebuilding means downloading every preview
+  # and report, so the deploy job only rebuilds when the finished run
+  # uploaded something for the site. This check runs outside the deploy
+  # concurrency group, so a run with nothing to do never takes the place of
+  # a waiting deploy there.
+  check:
+    name: Check whether the site needs a rebuild
     if: github.event.repository.fork
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     permissions:
       actions: read
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      deploy: ${{ steps.needed.outputs.deploy }}
     steps:
-      # Many finished runs change nothing on the site: a VR run that only
-      # carried a result forward (title edit, label), a run cancelled by a
-      # newer push, a PR from another repository. Rebuilding means
-      # downloading every preview and report, so only rebuild when the run
-      # that finished uploaded something for the site.
       - name: Check whether the finished run changed the site
         id: needed
         env:
@@ -85,20 +78,46 @@ jobs:
             echo "::notice::Run ${RUN_ID} uploaded nothing for the site; the site stays as it is."
             echo "deploy=false" >> "$GITHUB_OUTPUT"
           fi
+
+  deploy:
+    name: Build and deploy the Pages site
+    needs: check
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One deploy at a time. Every deploy rebuilds the whole site from the
+    # newest artifacts, so a waiting deploy replaced by a newer one loses
+    # nothing. A run with nothing to deploy gets a group of its own, so it
+    # can't replace a waiting deploy.
+    concurrency:
+      group: ${{ needs.check.outputs.deploy == 'true' && 'fork-pages' || format('fork-pages-noop-{0}', github.run_id) }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Nothing to deploy
+        if: needs.check.outputs.deploy != 'true'
+        run: echo "::notice::The finished run uploaded nothing for the site; the site stays as it is."
       - name: Checkout repository to workspace
-        if: steps.needed.outputs.deploy == 'true'
+        if: needs.check.outputs.deploy == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Put the newest previews and reports together
-        if: steps.needed.outputs.deploy == 'true'
+        if: needs.check.outputs.deploy == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/fork-pages-assemble.sh "${RUNNER_TEMP}/pages-site"
       - name: Upload the site
-        if: steps.needed.outputs.deploy == 'true'
+        if: needs.check.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/pages-site
       - name: Deploy to GitHub Pages
         id: deploy
-        if: steps.needed.outputs.deploy == 'true'
+        if: needs.check.outputs.deploy == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
