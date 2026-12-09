@@ -1,0 +1,5 @@
+{{- /*
+  Usage: `site-url "llms.txt"`. Prints the root-relative URL of a file served
+  at the docs site root, including any base path the site is served under.
+*/ -}}
+{{- .Get 0 | relURL -}}
