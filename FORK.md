@@ -62,7 +62,7 @@ PR's base and from the PR, serves both on the runner, and compares screenshots
 of every page. The result is one PR comment: "no visual changes", or the
 changed pages with a link to a report of before, after and diff images at
 `https://djcelaya.github.io/arizona-bootstrap/vr-reports/<branch>/` (deployed
-with the previews, see above). A report too big for GitHub Pages (over 300
+with the previews, see above). A report too big for GitHub Pages (over 500
 MB, or the site over its 1 GB limit) is replaced there by a link to download
 it from the workflow run.
 

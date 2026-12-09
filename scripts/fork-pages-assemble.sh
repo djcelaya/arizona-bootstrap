@@ -15,7 +15,7 @@
 # branch disappears from the site. The site root redirects to main/.
 #
 # GitHub Pages sites are limited to 1 GB. A visual regression report over
-# VR_REPORT_MAX_MB (default 300) is replaced by a page that links to the
+# VR_REPORT_MAX_MB (default 500) is replaced by a page that links to the
 # report's artifact for download, and so is the largest report while the
 # whole site is over SITE_MAX_MB (default 950).
 #
@@ -37,7 +37,7 @@ errorexit () {
 site="$1"
 repo="$GITHUB_REPOSITORY"
 server="${GITHUB_SERVER_URL:-https://github.com}"
-report_max_mb="${VR_REPORT_MAX_MB:-300}"
+report_max_mb="${VR_REPORT_MAX_MB:-500}"
 site_max_mb="${SITE_MAX_MB:-950}"
 work="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/fork-pages-assemble-$$"
 
