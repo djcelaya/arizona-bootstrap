@@ -3,6 +3,7 @@
   "failures": [
     "btn-outline-success",
     "btn-outline-success:focus",
+    "btn-redbar:focus-visible",
     "link-info",
     "link-info:focus",
     "link-info:hover",

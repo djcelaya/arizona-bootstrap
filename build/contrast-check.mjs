@@ -221,11 +221,19 @@ const nodeOf = async k => {
   return nodeIds.get(k)
 }
 
-for (const state of ['hover', 'focus', 'focus-visible', 'active']) {
+// Keyboard focus matches :focus and :focus-visible together, so the
+// focus-visible sample forces both.
+const forced = {
+  hover: ['hover'],
+  focus: ['focus'],
+  'focus-visible': ['focus', 'focus-visible'],
+  active: ['active']
+}
+for (const state of Object.keys(forced)) {
   const list = specs.filter(spec => spec.states.includes(state))
   for (const spec of list) {
     // eslint-disable-next-line no-await-in-loop -- One protocol call at a time.
-    await cdp.send('CSS.forcePseudoState', { nodeId: await nodeOf(spec.fg), forcedPseudoClasses: [state] })
+    await cdp.send('CSS.forcePseudoState', { nodeId: await nodeOf(spec.fg), forcedPseudoClasses: forced[state] })
   }
 
   // eslint-disable-next-line no-await-in-loop -- States are measured one at a time.

@@ -70,7 +70,7 @@ without changing the script:
 
 | Group | Pairings |
 |---|---|
-| Buttons | Every `.btn-*` color variant at rest, on hover, on focus (`:focus` and `:focus-visible`) and when active |
+| Buttons | Every `.btn-*` color variant at rest, on hover, on `:focus`, on keyboard focus (`:focus` and `:focus-visible` together) and when active |
 | Text on background | Every solid `.text-bg-*` helper (brand colors, grays, theme colors) |
 | Links on background | A plain link inside each `.text-bg-*` helper, at rest and on hover |
 | Alerts | Every `.alert-*`: its text, and its `.alert-link` at rest and on hover |
