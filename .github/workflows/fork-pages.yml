@@ -1,0 +1,73 @@
+# Publishes the fork's GitHub Pages site: a preview of every branch and the
+# visual regression report of every branch that has one.
+#
+# Nothing is committed to the repository. fork-preview.yml and
+# fork-visual-regression.yml upload what they build as workflow artifacts
+# (pages-preview-<branch>, pages-vr-report-<branch>), and this workflow puts
+# the newest artifact of each branch that still exists together into one site
+# and deploys it with actions/deploy-pages (scripts/fork-pages-assemble.sh):
+#
+#   https://<owner>.github.io/<repo>/<branch>/              branch preview
+#   https://<owner>.github.io/<repo>/vr-reports/<branch>/   VR report
+#   https://<owner>.github.io/<repo>/                       redirects to main/
+#
+# (Slashes in branch names become -.) A deleted branch drops out of the next
+# deploy. A branch that isn't pushed to for longer than the artifact retention
+# period (90 days by default) loses its preview until its next push.
+#
+# Every deploy rebuilds the whole site from artifacts, so runs never need to
+# merge with each other: one deploy at a time, and a run that waits behind
+# another is replaced by any newer one (it would deploy the same thing).
+#
+# One-time setup in the fork: Settings > Pages > Build and deployment >
+# Source: "GitHub Actions".
+#
+# workflow_run and delete always run this file from the default branch, so
+# the deploy comes from main, which the github-pages environment allows.
+#
+# The job is skipped outside forks, so this never runs in az-digital. Inside
+# the fork it runs on every event that starts this workflow, so it never shows
+# up as a skipped check (FORK.md, "Rules for fork workflows").
+name: Fork Pages site
+on:
+  workflow_run:
+    workflows: [Fork preview (GitHub Pages), Visual regression]
+    types: [completed]
+  delete:
+  workflow_dispatch:
+
+concurrency:
+  group: fork-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and deploy the Pages site
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Checkout repository to workspace
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Put the newest previews and reports together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fork-pages-assemble.sh "${RUNNER_TEMP}/pages-site"
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/pages-site
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

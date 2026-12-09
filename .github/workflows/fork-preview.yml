@@ -2,18 +2,15 @@
 #
 # The upstream review-site workflow needs az-digital's AWS bucket, CDN and
 # Docker registry, so it can't run in a fork. This one builds the docs with
-# plain Node + Hugo and publishes every branch to its own folder on the
-# `gh-pages` branch:
+# plain Node + Hugo on every push and uploads them as the workflow artifact
+# pages-preview-<branch>. Nothing is committed: fork-pages.yml then deploys
+# the newest preview of every branch to GitHub Pages:
 #
 #   https://<owner>.github.io/<repo>/<branch>/   (slashes in the name become -)
 #
-# The site root redirects to main's preview. Deleting a branch removes its
-# folder and its visual regression report. The preview link comment on pull
-# requests is a separate workflow, fork-preview-comment.yml (#24).
-#
-# One-time setup in the fork: Settings > Pages > Build and deployment >
-# Source: "Deploy from a branch", Branch: `gh-pages`, folder `/ (root)`.
-# (The branch appears after this workflow's first successful run.)
+# The site root redirects to main's preview. A deleted branch drops out of the
+# next deploy (fork-pages.yml runs on delete). The preview link comment on
+# pull requests is a separate workflow, fork-preview-comment.yml (#24).
 #
 # Every job is skipped outside forks, so this never runs in az-digital.
 # Inside the fork, the job runs on every event that starts this workflow, so
@@ -23,15 +20,12 @@ on:
   push:
     branches-ignore:
       - gh-pages
-  delete:
 
-# One run at a time per branch, so a branch's push and delete land in order.
-# Different branches may deploy at once: scripts/fork-pages-publish.sh retries
-# when another run updated gh-pages first. (A single group for every branch
-# let a newer run cancel the one waiting, so some pushes never got a preview.)
+# A newer push to the same branch makes an older build pointless. Branches
+# don't wait for each other: fork-pages.yml puts all their artifacts together.
 concurrency:
-  group: fork-preview-${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
-  cancel-in-progress: false
+  group: fork-preview-${{ github.ref_name }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -42,72 +36,43 @@ env:
 
 jobs:
   pages:
-    name: Publish or remove branch preview
+    name: Build branch preview
     if: github.event.repository.fork
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      # push: the pushed branch. delete: the deleted branch.
-      AZ_BRANCH: ${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
     steps:
-      # `delete` also fires for deleted tags, which have no preview. `on:` can't
-      # filter by ref type, so the job runs and says so instead of skipping.
-      - name: Check what was deleted
-        id: ref
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = 'delete' ] && [ "$AZ_REF_TYPE" != 'branch' ]; then
-            echo "::notice::Deleted ${AZ_REF_TYPE} '${AZ_BRANCH}' has no preview; nothing to do."
-            echo "act=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "act=true" >> "$GITHUB_OUTPUT"
-          fi
-        env:
-          AZ_REF_TYPE: ${{ github.event.ref_type }}
       - name: Checkout repository to workspace
-        if: steps.ref.outputs.act == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Work out the preview folder
-        if: steps.ref.outputs.act == 'true'
         run: |
-          slug=$(printf '%s' "$AZ_BRANCH" | sed -e 's#[^A-Za-z0-9._-]#-#g')
+          slug=$(printf '%s' "$GITHUB_REF_NAME" | sed -e 's#[^A-Za-z0-9._-]#-#g')
           # vr-reports/ holds visual regression reports (fork-visual-regression.yml).
           case "$slug" in
-            ''|.|..|vr-reports) echo "Branch '${AZ_BRANCH}' can't have a preview folder named '${slug}'."; exit 1 ;;
+            ''|.|..|vr-reports|gh-pages) echo "Branch '${GITHUB_REF_NAME}' can't have a preview folder named '${slug}'."; exit 1 ;;
           esac
           echo "AZ_SLUG=${slug}" >> "$GITHUB_ENV"
           echo "AZ_SITE_HOST=${AZ_PAGES_HOST}" >> "$GITHUB_ENV"
           echo "AZ_SITE_BASE_URL=/${AZ_PAGES_REPO}/${slug}" >> "$GITHUB_ENV"
       - name: Set up Node.js
-        if: github.event_name == 'push'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
       - name: Install dependencies
-        if: github.event_name == 'push'
         run: npm ci --no-audit --no-fund
       - name: Build CSS, JS and docs
-        if: github.event_name == 'push'
         run: |
           npm run docs-serve-config
           npm run dist
           npm run docs-build
-      - name: Update the gh-pages branch
-        if: steps.ref.outputs.act == 'true'
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
-            scripts/fork-pages-publish.sh "Preview ${AZ_BRANCH} at ${GITHUB_SHA}" \
-              put _site "$AZ_SLUG"
-          else
-            # Also drop the branch's visual regression report, if any.
-            scripts/fork-pages-publish.sh "Remove preview for deleted branch ${AZ_BRANCH}" \
-              remove "$AZ_SLUG" \
-              remove "vr-reports/${AZ_SLUG}"
-          fi
+      # fork-pages.yml deploys it once this run has finished.
+      - name: Upload the preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-preview-${{ env.AZ_SLUG }}
+          path: _site
+          if-no-files-found: error
       - name: Show the preview URL
-        if: github.event_name == 'push'
         run: |
           url="${AZ_SITE_HOST}${AZ_SITE_BASE_URL}/"
-          echo "Preview: ${url}"
-          echo "Preview: <${url}>" >> "$GITHUB_STEP_SUMMARY"
+          echo "Preview (deployed a minute or two after this run): ${url}"
+          echo "Preview (deployed a minute or two after this run): <${url}>" >> "$GITHUB_STEP_SUMMARY"

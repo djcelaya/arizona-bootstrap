@@ -17,9 +17,12 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   workers: Number(process.env.VR_WORKERS || 4),
-  // A page whose "after" screenshot differs is retried once before it counts
-  // as changed, to rule out a one-off rendering glitch.
-  retries: pass === 'after' ? 1 : 0,
+  // No retries. toHaveScreenshot already waits for two identical consecutive
+  // screenshots before it compares, which rules out one-off rendering
+  // glitches. A retry on top of that doubled the time of every changed page
+  // (a PR changing 116 pages spent 8 minutes comparing), and in 30 runs it
+  // never turned a difference into a match.
+  retries: 0,
   timeout: 60000,
   reporter: pass === 'after'
     ? [

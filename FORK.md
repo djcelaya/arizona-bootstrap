@@ -7,13 +7,22 @@ for trying ideas before they're proposed upstream.
 ## Review sites
 
 Upstream's review site deploys to az-digital's AWS, which this fork doesn't
-have. Here, `.github/workflows/fork-preview.yml` publishes every branch to
-GitHub Pages instead, and `.github/workflows/fork-preview-comment.yml` posts
-the link on each pull request when it's opened:
+have. Here, every branch gets a preview on GitHub Pages instead, and
+`.github/workflows/fork-preview-comment.yml` posts the link on each pull
+request when it's opened:
 
 - `https://djcelaya.github.io/arizona-bootstrap/<branch>/` (slashes in the
   branch name become `-`)
 - `https://djcelaya.github.io/arizona-bootstrap/` redirects to `main`'s preview
+
+Nothing is committed to the repository for this. `fork-preview.yml` builds the
+docs on every push and uploads them as a workflow artifact, and so does the
+visual regression check with its report. `fork-pages.yml` then puts the newest
+artifact of every existing branch together and deploys the whole site
+(`scripts/fork-pages-assemble.sh`), a minute or two after the run that built
+it. A deleted branch drops out of the next deploy. A branch with no push for
+90 days loses its preview (its artifact expires) until the next push. Pages
+must be set to deploy from GitHub Actions (Settings > Pages > Source).
 
 The upstream review site, CDN deploy and release workflows are disabled in this
 fork's Actions settings.
@@ -52,7 +61,10 @@ Every pull request gets a visual regression check
 PR's base and from the PR, serves both on the runner, and compares screenshots
 of every page. The result is one PR comment: "no visual changes", or the
 changed pages with a link to a report of before, after and diff images at
-`https://djcelaya.github.io/arizona-bootstrap/vr-reports/<branch>/`.
+`https://djcelaya.github.io/arizona-bootstrap/vr-reports/<branch>/` (deployed
+with the previews, see above). A report too big for GitHub Pages (over 300
+MB, or the site over its 1 GB limit) is replaced there by a link to download
+it from the workflow run.
 
 The check passes whenever the comparison ran; it fails only if something
 broke. A PR skips it only when every file it changes is on a short list of
@@ -113,7 +125,8 @@ as passing.
   `github.event.action`, `ref_type`…) in a job's `if:`.
 - **One workflow per event shape.** Work meant for different events goes in
   separate workflows, each with only those events in `on:`. For example,
-  `fork-preview.yml` publishes on `push`/`delete`, and
+  `fork-preview.yml` builds previews on `push`, `fork-pages.yml` deploys on
+  `workflow_run`/`delete`, and
   `fork-preview-comment.yml` comments on `pull_request`.
 - **Conditional work goes in steps.** When a job sometimes has nothing to do
   (a deleted tag, a PR from another fork), let it run, say why with a notice,

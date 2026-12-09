@@ -7,9 +7,12 @@
 # web fonts.
 #
 # The result goes in one PR comment, updated in place: "No visual changes", or
-# the changed pages with a link to the HTML report, published to GitHub Pages
-# at https://<owner>.github.io/<repo>/vr-reports/<branch>/ and removed when
-# the branch is deleted (fork-preview.yml).
+# the changed pages with a link to the HTML report. The report is uploaded as
+# the workflow artifact pages-vr-report-<branch> (a short "no changes" page
+# when there's nothing to show), and fork-pages.yml deploys it to GitHub Pages
+# at https://<owner>.github.io/<repo>/vr-reports/<branch>/ a minute or two
+# after this run. Nothing is committed to the repository. A deleted branch's
+# report drops out of the next deploy.
 #
 # The check passes whenever the comparison ran, changes or not: on a PR meant
 # to change styles, differences are the expected outcome. It fails only when
@@ -73,7 +76,7 @@ jobs:
     permissions:
       actions: read
       checks: read
-      contents: write
+      contents: read
       pull-requests: write
     env:
       PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -81,7 +84,7 @@ jobs:
       PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
-      # The job publishes to gh-pages and comments, which a PR from another
+      # The job publishes a report and comments, which a PR from another
       # repository can't be trusted to do. Fail rather than skip, so such a PR
       # isn't mergeable on a check that never looked at it.
       - name: Refuse pull requests from other repositories
@@ -222,7 +225,6 @@ jobs:
               playwright.config.ts | tests/global-setup.ts | tests/visual-regression.spec.ts) return 0 ;;
               # Scripts for the Docker container, linting, upstream's visual
               # regression and releases; fork-vr.sh runs none of them.
-              # fork-pages-publish.sh stays off: this workflow runs it.
               scripts/build-cdn-assets.sh | scripts/build-container.sh | scripts/build-review-site.sh) return 0 ;;
               scripts/copy-npm-config.sh | scripts/create-release.sh | scripts/expose-review-site.sh) return 0 ;;
               scripts/lint.sh | scripts/serve-review-site.sh | scripts/vr-url-test.sh) return 0 ;;
@@ -253,9 +255,27 @@ jobs:
       - name: Install dependencies
         if: steps.scope.outputs.visual == 'true'
         run: npm ci --no-audit --no-fund
-      - name: Install Playwright's Chromium
+      # Headless runs only need Chromium's headless shell, not the full
+      # browser. The download is cached per Playwright version; the system
+      # libraries it needs are installed every time (they live outside the
+      # cache).
+      - name: Work out the Playwright version
+        id: playwright
         if: steps.scope.outputs.visual == 'true'
-        run: npx playwright install --with-deps chromium
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright's Chromium
+        id: browser-cache
+        if: steps.scope.outputs.visual == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Playwright's Chromium
+        if: steps.scope.outputs.visual == 'true' && steps.browser-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Install Chromium's system libraries
+        if: steps.scope.outputs.visual == 'true' && steps.browser-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - name: Compare screenshots (scripts/fork-vr.sh)
         id: vr
         if: steps.scope.outputs.visual == 'true'
@@ -268,13 +288,17 @@ jobs:
           if [ -f .vr-baselines/summary.json ]; then
             echo "summary=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Publish or remove the report on GitHub Pages
+      # Always upload something when the comparison was decided, so the
+      # newest artifact of the branch replaces any older report on the site:
+      # the report when there's something to look at, otherwise a short page
+      # saying so. fork-pages.yml deploys it after this run.
+      - name: Upload the report for GitHub Pages
         if: always() && steps.scope.outcome == 'success'
         env:
           SLUG: ${{ steps.scope.outputs.slug }}
           HAS_SUMMARY: ${{ steps.vr.outputs.summary }}
+          VISUAL: ${{ steps.scope.outputs.visual }}
         run: |
-          report="vr-reports/${SLUG}"
           publish=false
           if [ "$HAS_SUMMARY" = 'true' ] && [ -d .vr-baselines/report ]; then
             publish=$(node -e '
@@ -282,15 +306,34 @@ jobs:
               console.log(s.changed.length + s.unstable.length + s.errors.length > 0);
             ')
           fi
+          dir="${RUNNER_TEMP}/vr-report"
+          rm -rf "$dir"
           if [ "$publish" = 'true' ]; then
-            scripts/fork-pages-publish.sh "Visual regression report for ${HEAD_REF} at ${GITHUB_SHA}" \
-              put .vr-baselines/report "$report"
-            echo "VR_REPORT_URL=${AZ_PAGES_HOST}/${AZ_PAGES_REPO}/${report}/" >> "$GITHUB_ENV"
+            cp -r .vr-baselines/report "$dir"
+            echo "VR_REPORT_URL=${AZ_PAGES_HOST}/${AZ_PAGES_REPO}/vr-reports/${SLUG}/" >> "$GITHUB_ENV"
           else
-            # Nothing to look at: drop an older report so its link can't mislead.
-            scripts/fork-pages-publish.sh "Remove visual regression report for ${HEAD_REF}" \
-              remove "$report"
+            if [ "$HAS_SUMMARY" = 'true' ]; then
+              what='No visual changes in the newest comparison'
+            elif [ "$VISUAL" = 'true' ]; then
+              what="The newest comparison didn't finish"
+            else
+              what='The newest commit changes no file that affects the docs, so it was not compared'
+            fi
+            mkdir -p "$dir"
+            printf '<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Visual regression: %s</title></head>\n<body>\n<h1>Visual regression: %s</h1>\n<p>%s (%s). <a href="%s">Run log</a>.</p>\n</body>\n</html>\n' \
+              "$SLUG" "$SLUG" "$what" "${PR_HEAD_SHA:0:7}" \
+              "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" > "${dir}/index.html"
           fi
+          echo "VR_REPORT_DIR=${dir}" >> "$GITHUB_ENV"
+      - name: Upload the report artifact
+        if: always() && steps.scope.outcome == 'success' && env.VR_REPORT_DIR != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-vr-report-${{ steps.scope.outputs.slug }}
+          path: ${{ env.VR_REPORT_DIR }}
+          if-no-files-found: error
+          # Screenshots are PNGs already; compressing them again only costs time.
+          compression-level: 0
       - name: Comment the result on the pull request
         if: always() && steps.scope.outcome == 'success'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -324,7 +367,7 @@ jobs:
             } else {
               const s = JSON.parse(fs.readFileSync('.vr-baselines/summary.json', 'utf8'));
               const reportUrl = process.env.VR_REPORT_URL;
-              const report = reportUrl ? ` Before, after and diff images: [visual regression report](${reportUrl}).` : '';
+              const report = reportUrl ? ` Before, after and diff images: [visual regression report](${reportUrl}) (online a minute or two after this check finishes).` : '';
               if (s.changed.length + s.unstable.length + s.errors.length === 0) {
                 parts.push(`**Visual regression:** ✅ no visual changes in ${s.compared} pages compared with \`${base}\` (${sha}).`);
               } else {
