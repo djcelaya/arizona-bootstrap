@@ -36,6 +36,7 @@ Run the narrowest check that covers the change. Report what you ran and what you
 - `site/content/docs/<version>/`: docs pages in Markdown, one folder per sidebar group. `<version>` is `config.version_short` in `package.json`.
 - `site/data/sidebar.yml`: sidebar order. A new docs page needs an entry here.
 - `site/layouts/`: Hugo templates. `site/layouts/shortcodes/` holds the docs shortcodes.
+- `site/layouts/_default/home.llms.txt`, `home.llmsfull.txt`: build `/llms.txt` and `/llms-full.txt` from `sidebar.yml` and each page's front matter. A new page appears there once it is in the sidebar.
 - `site/assets/scss/`, `site/assets/js/`: styles and scripts for the docs site only.
 - `tests/`: Playwright visual regression tests.
 - `.github/workflows/fork-*.yml`: the fork's own CI. The other workflows are upstream's and are turned off in this fork.

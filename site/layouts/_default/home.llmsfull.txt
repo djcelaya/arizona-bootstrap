@@ -1,0 +1,21 @@
+{{- /* /llms-full.txt: the Markdown source of every docs page, in sidebar order */ -}}
+# {{ site.Title }}
+
+> {{ site.Params.description }} Arizona Bootstrap {{ site.Params.current_version }} is the University of Arizona's customized version of Bootstrap 5.3, with Arizona components, brand colors and design tokens.
+
+Docs pages are Hugo Markdown. `{{"{{< example >}}"}}` blocks hold live examples; `{{"{{< docsref \"/path\" >}}"}}` links to another docs page under {{ urls.JoinPath site.BaseURL "docs" site.Params.docs_version "/" }}.
+{{ range partial "llms/sections.html" . }}
+{{- $heading := .heading }}
+{{- range .pages }}
+
+---
+
+# {{ .Title }}
+
+Section: {{ $heading }}
+URL: {{ .Permalink }}
+Description: {{ .Description }}
+
+{{ .RawContent | strings.TrimSpace }}
+{{- end }}
+{{- end }}

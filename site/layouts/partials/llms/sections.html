@@ -1,0 +1,27 @@
+{{- /*
+  Docs pages grouped and ordered as in site/data/sidebar.yml, for llms.txt and
+  llms-full.txt. Mirrors the slug logic in docs-sidebar.html. A sidebar entry
+  with no matching page is skipped, so one stray entry never fails the build.
+  Returns a slice of dicts: { heading, pages: [ Page ] }.
+*/ -}}
+{{- $sections := slice -}}
+{{- $base := printf "/docs/%s" site.Params.docs_version -}}
+{{- range $group := site.Data.sidebar -}}
+  {{- $group_slug := $group.title | urlize -}}
+  {{- $pages := slice -}}
+  {{- if $group.pages -}}
+    {{- range $doc := $group.pages -}}
+      {{- with site.GetPage (printf "%s/%s/%s" $base $group_slug ($doc.title | urlize)) -}}
+        {{- $pages = $pages | append . -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else -}}
+    {{- with site.GetPage (printf "%s/%s" $base $group_slug) -}}
+      {{- $pages = $pages | append . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $pages -}}
+    {{- $sections = $sections | append (dict "heading" $group.title "pages" $pages) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $sections -}}
