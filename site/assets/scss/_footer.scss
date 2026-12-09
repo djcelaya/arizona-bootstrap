@@ -13,4 +13,11 @@
       text-decoration: underline;
     }
   }
+
+  // Links inside the sentences of the copyright and license lines are
+  // underlined: they're the same color as the text around them, so nothing
+  // else marks them as links (WCAG 1.4.1, axe rule link-in-text-block).
+  .small a {
+    text-decoration: underline;
+  }
 }

@@ -45,6 +45,34 @@ locale its ignore list (`build/vnu-jar.mjs`) matches nothing and it reports
 hundreds of errors upstream means to skip. If that happens, run it with
 `LC_ALL=C.UTF-8`.
 
+## Accessibility
+
+Every pull request gets an accessibility check
+(`.github/workflows/fork-a11y.yml`). It builds the docs from the PR's base and
+from the PR, scans every page of both with
+[axe-core](https://github.com/dequelabs/axe-core) (the WCAG 2.0 to 2.2 level A
+and AA rules), and posts one PR comment: the issues the PR adds, the ones it
+fixes, and a count of every issue still in the docs.
+
+The check fails only when the PR adds a **serious** or **critical** issue, or
+when the scan broke. Issues already on the base never fail it, so existing
+problems don't block unrelated work. Automated checks find some accessibility
+problems, not all: keyboard behavior, focus handling and whether alt text
+makes sense still need a person.
+
+Run the same check locally (needs Playwright's Chromium:
+`npx playwright install chromium`):
+
+```bash
+scripts/fork-a11y.sh --base origin/main                       # compare with main
+scripts/fork-a11y.sh --no-base                                # list every issue
+scripts/fork-a11y.sh --base origin/main --grep components/    # some pages only
+```
+
+Results go to `.a11y/`: `comment.md` (what the PR comment says),
+`summary.json` (every new and fixed issue) and the raw scans. The run
+rebuilds `dist/` in your checkout; `git checkout -- dist` undoes that.
+
 ## Visual regression
 
 Every pull request gets a visual regression check
