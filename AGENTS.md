@@ -16,6 +16,7 @@ Use Node 22. Run `npm ci` once before anything else.
 - `npm run lint`: ESLint and Stylelint, plus the unused-variable check (fusv)
 - `npm run docs-serve-config && npm run docs-build`: write `hugo.yml`, then build the docs into `_site/`
 - `npm run docs-lint`: HTML validator (vnu) and link checker (linkinator) on `_site/`
+- `npm run css-contrast`: check WCAG AA contrast of every color pairing in the compiled CSS (needs `npm run css-compile` first and Playwright's Chromium; see "Color contrast" in `FORK.md`)
 - `npm start`: watch the source and serve the docs on port 9001
 - `npm test`: lint, dist, docs build and docs lint
 
