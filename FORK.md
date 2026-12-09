@@ -46,12 +46,50 @@ locale its ignore list (`build/vnu-jar.mjs`) matches nothing and it reports
 hundreds of errors upstream means to skip. If that happens, run it with
 `LC_ALL=C.UTF-8`.
 
-The color contrast check computes the contrast of every text/background
-pairing in the compiled CSS (buttons and their states, `.text-bg-*` and the
-links inside them, alerts, colored links) and fails on any new pairing below
-WCAG AA's 4.5:1. Pairings that already failed are listed in
-`fork/contrast/known-failures.json`. It needs Playwright's Chromium
-(`npx playwright install chromium`); see `fork/contrast/README.md`.
+See [Color contrast](#color-contrast) for the contrast check.
+
+## Color contrast
+
+The **Lint / Color contrast (tokens)** check (`build/contrast-check.mjs`)
+computes the contrast of every text/background pairing the compiled theme
+generates, against WCAG 2.2 AA (4.5:1 for text). It reads
+`dist/css/arizona-bootstrap.css`, not the docs, so it covers pairings no docs
+page shows, and it names the color variable behind each failing color.
+
+```bash
+npx playwright install chromium   # once
+npm run css-compile
+npm run css-contrast              # add -- --json report.json for every ratio
+```
+
+Set `CONTRAST_CHROMIUM_PATH` to use a Chromium already on the machine (in a
+Claude cloud session: `/opt/pw-browsers/chromium`).
+
+Classes are found in the compiled CSS, so a new color or variant is checked
+without changing the script:
+
+| Group | Pairings |
+|---|---|
+| Buttons | Every `.btn-*` color variant at rest, on hover and when active |
+| Text on background | Every solid `.text-bg-*` helper (brand colors, grays, theme colors) |
+| Links on background | A plain link inside each `.text-bg-*` helper |
+| Alerts | Every `.alert-*`: its text and its `.alert-link` |
+| Colored links | Every `.link-*` color |
+| Page | Body text and links |
+
+Everything is checked on the white page, except variants made for dark
+backgrounds (`ON_DARK` in the script, such as `.btn-outline-white`), which are
+checked on `$blue`. Not checked: the `-gradient-` and `-transparent-` helpers
+(their contrast depends on what's under them), disabled states (exempt in
+WCAG), focus rings and borders (non-text contrast, 3:1), and dark mode (off in
+this theme).
+
+`build/contrast-known-failures.json` lists the pairings that were already
+below 4.5:1 when the check was added. The check fails only on a pairing that
+isn't listed, so existing problems don't block unrelated PRs, and it says when
+a listed one starts to pass so the list can shrink. Fix a known failure, then
+remove its entry. `node build/contrast-check.mjs --update-known` regenerates
+the list, for a deliberate reset only.
 
 ## Visual regression
 

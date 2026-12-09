@@ -1,0 +1,10 @@
+{
+  "$comment": "Pairings below 4.5:1 that already existed when they were listed. The check fails only on pairings not listed here. Remove an entry once it is fixed; regenerate with: node build/contrast-check.mjs --update-known",
+  "failures": [
+    "btn-outline-success",
+    "link-info",
+    "link-success",
+    "link-warning",
+    "text-bg-gray-500 a"
+  ]
+}

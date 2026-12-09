@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* eslint-env node */
-/* eslint-disable no-console -- A command-line tool. */
+/* global document, getComputedStyle -- used inside page.evaluate(), which runs in the browser */
 // Checks the color contrast of every text/background pairing the compiled
 // theme generates, straight from dist/css/arizona-bootstrap.css, not from the
-// docs pages. See fork/contrast/README.md.
+// docs pages. See "Color contrast" in FORK.md.
 //
-// Usage: node fork/contrast/check.mjs [--update-known] [--json report.json]
+// Usage: node build/contrast-check.mjs [--update-known] [--json report.json]
 //
 // Needs the CSS built first: npm run css-compile
 import fs from 'node:fs'
@@ -14,9 +14,9 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const root = path.resolve(here, '../..')
+const root = path.resolve(here, '..')
 const cssFile = path.join(root, 'dist/css/arizona-bootstrap.css')
-const knownFile = path.join(here, 'known-failures.json')
+const knownFile = path.join(here, 'contrast-known-failures.json')
 
 const args = process.argv.slice(2)
 const updateKnown = args.includes('--update-known')
@@ -225,7 +225,7 @@ const fixed = known.filter(id => !failing.some(r => r.id === id))
 if (updateKnown) {
   const ids = failing.map(r => r.id).sort()
   fs.writeFileSync(knownFile, `${JSON.stringify({
-    $comment: 'Pairings below 4.5:1 that already existed when they were listed. The check fails only on pairings not listed here. Remove an entry once it is fixed; regenerate with: node fork/contrast/check.mjs --update-known',
+    $comment: 'Pairings below 4.5:1 that already existed when they were listed. The check fails only on pairings not listed here. Remove an entry once it is fixed; regenerate with: node build/contrast-check.mjs --update-known',
     failures: ids
   }, null, 2)}\n`)
   console.log(`Wrote ${ids.length} known failures to ${path.relative(root, knownFile)}.`)
@@ -246,11 +246,11 @@ const lines = [
   ''
 ]
 if (isNew.length > 0) {
-  lines.push('### New failures', '', 'Raise the contrast, for example by changing the color variable named, or add the pairing to `fork/contrast/known-failures.json` with a reason in the PR.', '', table(isNew), '')
+  lines.push('### New failures', '', 'Raise the contrast, for example by changing the color variable named, or add the pairing to `build/contrast-known-failures.json` with a reason in the PR.', '', table(isNew), '')
 }
 
 if (fixed.length > 0) {
-  lines.push('### Fixed', '', 'These known failures now pass. Remove them from `fork/contrast/known-failures.json`:', '', ...fixed.map(id => `- \`${id}\``), '')
+  lines.push('### Fixed', '', 'These known failures now pass. Remove them from `build/contrast-known-failures.json`:', '', ...fixed.map(id => `- \`${id}\``), '')
 }
 
 if (failing.length - isNew.length > 0) {

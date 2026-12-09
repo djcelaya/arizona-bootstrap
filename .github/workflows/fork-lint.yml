@@ -26,8 +26,8 @@
 # and it reports hundreds of errors upstream means to skip.
 #
 # The color contrast check needs the CSS built first (npm run css-compile) and
-# Playwright's Chromium (npx playwright install chromium). See
-# fork/contrast/README.md.
+# Playwright's Chromium (npx playwright install chromium). See "Color
+# contrast" in FORK.md.
 #
 # Problems also show as inline annotations on the pull request's changed
 # files: ESLint through the matcher actions/setup-node installs, Stylelint
