@@ -1,0 +1,18 @@
+{
+  "$comment": "Pairings below 4.5:1 that already existed when they were listed. The check fails only on pairings not listed here. Remove an entry once it is fixed; regenerate with: node build/contrast-check.mjs --update-known",
+  "failures": [
+    "btn-outline-success",
+    "btn-outline-success:focus",
+    "btn-redbar:focus-visible",
+    "link-info",
+    "link-info:focus",
+    "link-info:hover",
+    "link-success",
+    "link-success:focus",
+    "link-success:hover",
+    "link-warning",
+    "link-warning:focus",
+    "link-warning:hover",
+    "text-bg-gray-500 a"
+  ]
+}
