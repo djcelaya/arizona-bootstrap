@@ -3,8 +3,14 @@
   "failures": [
     "btn-outline-success",
     "link-info",
+    "link-info:focus",
+    "link-info:hover",
     "link-success",
+    "link-success:focus",
+    "link-success:hover",
     "link-warning",
+    "link-warning:focus",
+    "link-warning:hover",
     "text-bg-gray-500 a"
   ]
 }

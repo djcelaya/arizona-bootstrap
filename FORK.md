@@ -72,14 +72,17 @@ without changing the script:
 |---|---|
 | Buttons | Every `.btn-*` color variant at rest, on hover and when active |
 | Text on background | Every solid `.text-bg-*` helper (brand colors, grays, theme colors) |
-| Links on background | A plain link inside each `.text-bg-*` helper |
-| Alerts | Every `.alert-*`: its text and its `.alert-link` |
-| Colored links | Every `.link-*` color |
-| Page | Body text and links |
+| Links on background | A plain link inside each `.text-bg-*` helper, at rest and on hover |
+| Alerts | Every `.alert-*`: its text, and its `.alert-link` at rest and on hover |
+| Colored links | Every `.link-*` color at rest, on hover and on focus |
+| Page | Body text, and links at rest, on hover and on focus |
 
-Everything is checked on the white page, except variants made for dark
-backgrounds (`ON_DARK` in the script, such as `.btn-outline-white`), which are
-checked on `$blue`. Not checked: the `-gradient-` and `-transparent-` helpers
+Colors are read from the rendered page, so a class that sets its colors
+directly is measured as correctly as one that uses Bootstrap's variables.
+Hover, focus and active are forced the way the browser DevTools' ":hov"
+toggles do. Backgrounds are composited from the pairing's element up through
+`<body>` (its `--bs-body-bg`). Variants made for dark backgrounds (`ON_DARK`
+in the script, such as `.btn-outline-white`) sit on `.bg-blue`. Not checked: the `-gradient-` and `-transparent-` helpers
 (their contrast depends on what's under them), disabled states (exempt in
 WCAG), focus rings and borders (non-text contrast, 3:1), and dark mode (off in
 this theme).

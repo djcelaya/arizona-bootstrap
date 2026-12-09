@@ -74,40 +74,29 @@ const browser = await chromium.launch(process.env.CONTRAST_CHROMIUM_PATH ? { exe
 const page = await browser.newPage()
 await page.setContent('<!doctype html><html><head></head><body></body></html>')
 await page.addStyleTag({ content: css })
+// Read colors at their end state, not partway through a transition.
+await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; animation: none !important; }' })
 
-// In the page: resolve the colors each pairing actually gets from the CSS.
-// Each pairing comes back as raw [r, g, b, a] values; the math is done below.
-const raw = await page.evaluate(({ buttons, textBgs, alerts, links, onDark }) => {
-  const probe = document.createElement('span')
-  document.body.append(probe)
-  // Any CSS color (hex, rgb(), rgba(), var()) to [r, g, b, a], or null.
-  const toRgba = value => {
-    probe.style.color = ''
-    probe.style.color = value
-    if (!probe.style.color) {
-      return null
-    }
-
-    const m = getComputedStyle(probe).color.match(/[\d.]+/g)
-    return [Number(m[0]), Number(m[1]), Number(m[2]), m[3] === undefined ? 1 : Number(m[3])]
+// In the page: one element per pairing, built the way the docs use them.
+// Each pairing names the element whose text color counts (fg) and the
+// element its background starts from (bg), and the states to check besides
+// rest. Colors are read later from the rendered page, so a class that sets
+// its colors directly is measured as correctly as one that uses variables.
+const specs = await page.evaluate(({ buttons, textBgs, alerts, links, onDark }) => {
+  const specs = []
+  let next = 0
+  const key = el => {
+    el.dataset.k ||= String(next++)
+    return el.dataset.k
   }
 
-  // The theme's color custom properties (--bs-red, ...), to name colors by.
-  const rootStyle = getComputedStyle(document.documentElement)
-  const rootRules = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules])
-    .filter(rule => rule.selectorText?.split(',').some(sel => sel.trim() === ':root'))
-  const props = [...new Set(rootRules.flatMap(rule => [...rule.style]))]
-    .filter(prop => prop.startsWith('--bs-') && !prop.endsWith('-rgb'))
-  const palette = props.map(prop => [prop.slice(5), toRgba(rootStyle.getPropertyValue(prop).trim())])
-    .filter(([, rgba]) => rgba && rgba[3] === 1)
-
-  const pairings = []
-  const add = (id, group, fg, bg, surface) => {
-    pairings.push({
-      id, group, surface, fg: toRgba(fg), bg: toRgba(bg) || [0, 0, 0, 0]
+  const add = (id, group, fgEl, bgEl, states) => {
+    specs.push({
+      id, group, fg: key(fgEl), bg: key(bgEl), states
     })
   }
 
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- Runs in the page.
   const make = (tag, className, parent = document.body) => {
     const el = document.createElement(tag)
     el.className = className
@@ -120,48 +109,47 @@ const raw = await page.evaluate(({ buttons, textBgs, alerts, links, onDark }) =>
     return el
   }
 
-  // Buttons: rest, hover and active, from the variables Bootstrap's
-  // button-variant mixins set. Disabled buttons are exempt in WCAG.
+  // Variants made for dark backgrounds sit on .bg-blue instead of the page.
+  const dark = make('div', 'bg-blue')
+  dark.textContent = ''
+  const parentFor = id => (onDark.includes(id) ? dark : document.body)
+
+  // Buttons: rest, hover and active. Disabled buttons are exempt in WCAG.
   for (const name of buttons) {
     const id = `btn-${name}`
-    const s = getComputedStyle(make('button', `btn ${id}`))
-    const surface = onDark.includes(id) ? 'blue' : 'white'
-    for (const state of ['', 'hover-', 'active-']) {
-      const suffix = state ? `:${state.slice(0, -1)}` : ''
-      add(`${id}${suffix}`, 'Buttons', s.getPropertyValue(`--bs-btn-${state}color`).trim(), s.getPropertyValue(`--bs-btn-${state}bg`).trim(), surface)
-    }
+    const el = make('button', `btn ${id}`, parentFor(id))
+    add(id, 'Buttons', el, el, ['hover', 'active'])
   }
 
   // .text-bg-* helpers, and a plain link inside each one.
   for (const name of textBgs) {
     const id = `text-bg-${name}`
     const el = make('div', id)
-    const s = getComputedStyle(el)
-    add(id, 'Text on background', s.color, s.backgroundColor, 'white')
-    add(`${id} a`, 'Links on background', getComputedStyle(make('a', '', el)).color, s.backgroundColor, 'white')
+    add(id, 'Text on background', el, el, [])
+    add(`${id} a`, 'Links on background', make('a', '', el), el, ['hover'])
   }
 
   // Alerts: their text and their .alert-link.
   for (const name of alerts) {
     const id = `alert-${name}`
     const el = make('div', `alert ${id}`)
-    const s = getComputedStyle(el)
-    add(id, 'Alerts', s.color, s.backgroundColor, 'white')
-    add(`${id} .alert-link`, 'Alerts', getComputedStyle(make('a', 'alert-link', el)).color, s.backgroundColor, 'white')
+    add(id, 'Alerts', el, el, [])
+    add(`${id} .alert-link`, 'Alerts', make('a', 'alert-link', el), el, ['hover'])
   }
 
-  // Colored links, on the white page (or $blue for light ones).
+  // Colored links, at rest, on hover and on keyboard focus.
   for (const name of links) {
     const id = `link-${name}`
-    add(id, 'Colored links', getComputedStyle(make('a', id)).color, 'transparent', onDark.includes(id) ? 'blue' : 'white')
+    const el = make('a', id, parentFor(id))
+    add(id, 'Colored links', el, el, ['hover', 'focus'])
   }
 
   // Body text and links on the page itself.
   const p = make('p', '')
-  add('body text', 'Page', getComputedStyle(p).color, 'transparent', 'white')
-  add('body link', 'Page', getComputedStyle(make('a', '', p)).color, 'transparent', 'white')
+  add('body text', 'Page', p, p, [])
+  add('body link', 'Page', make('a', '', p), p, ['hover', 'focus'])
 
-  return { palette, blue: toRgba(rootStyle.getPropertyValue('--bs-blue').trim()), pairings }
+  return specs
 }, {
   buttons,
   textBgs,
@@ -169,6 +157,84 @@ const raw = await page.evaluate(({ buttons, textBgs, alerts, links, onDark }) =>
   links,
   onDark: [...ON_DARK]
 })
+
+// Read each pairing's text color, and every background from its bg element
+// up to <html>, as raw [r, g, b, a] values; the math is done below.
+const measure = list => page.evaluate(list => {
+  const probe = document.createElement('span')
+  document.body.append(probe)
+  // Any CSS color (hex, rgb(), rgba(), var()) to [r, g, b, a], or null.
+  const toRgba = value => {
+    probe.style.color = ''
+    probe.style.color = value
+    if (!probe.style.color) {
+      return null
+    }
+
+    const m = getComputedStyle(probe).color.match(/[\d.]+/g)
+    if (!m) {
+      return null
+    }
+
+    return [Number(m[0]), Number(m[1]), Number(m[2]), m[3] === undefined ? 1 : Number(m[3])]
+  }
+
+  const find = k => document.querySelector(`[data-k="${k}"]`)
+  const out = list.map(spec => {
+    const layers = []
+    for (let el = find(spec.bg); el; el = el.parentElement) {
+      layers.push(toRgba(getComputedStyle(el).backgroundColor))
+    }
+
+    return { ...spec, fgColor: toRgba(getComputedStyle(find(spec.fg)).color), layers }
+  })
+  // The theme's color custom properties (--bs-red, ...), to name colors by.
+  const rootStyle = getComputedStyle(document.documentElement)
+  const rootRules = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules])
+    .filter(rule => rule.selectorText?.split(',').some(sel => sel.trim() === ':root'))
+  const props = [...new Set(rootRules.flatMap(rule => [...rule.style]))]
+    .filter(prop => prop.startsWith('--bs-') && !prop.endsWith('-rgb'))
+  const palette = props.map(prop => [prop.slice(5), toRgba(rootStyle.getPropertyValue(prop).trim())])
+    .filter(([, rgba]) => rgba && rgba[3] === 1)
+  probe.remove()
+  return { out, palette }
+}, list)
+
+const atRest = await measure(specs)
+const { palette } = atRest
+const measured = atRest.out
+
+// Other states: force :hover, :focus or :active on each element through the
+// DevTools protocol, the way the Elements panel's ":hov" toggles do.
+const cdp = await page.context().newCDPSession(page)
+await cdp.send('DOM.enable')
+await cdp.send('CSS.enable')
+const { root: doc } = await cdp.send('DOM.getDocument')
+const nodeIds = new Map()
+const nodeOf = async k => {
+  if (!nodeIds.has(k)) {
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: doc.nodeId, selector: `[data-k="${k}"]` })
+    nodeIds.set(k, nodeId)
+  }
+
+  return nodeIds.get(k)
+}
+
+for (const state of ['hover', 'focus', 'active']) {
+  const list = specs.filter(spec => spec.states.includes(state))
+  for (const spec of list) {
+    // eslint-disable-next-line no-await-in-loop -- One protocol call at a time.
+    await cdp.send('CSS.forcePseudoState', { nodeId: await nodeOf(spec.fg), forcedPseudoClasses: [state] })
+  }
+
+  // eslint-disable-next-line no-await-in-loop -- States are measured one at a time.
+  const { out } = await measure(list.map(spec => ({ ...spec, id: `${spec.id}:${state}` })))
+  measured.push(...out)
+  for (const spec of list) {
+    // eslint-disable-next-line no-await-in-loop -- One protocol call at a time.
+    await cdp.send('CSS.forcePseudoState', { nodeId: await nodeOf(spec.fg), forcedPseudoClasses: [] })
+  }
+}
 
 await browser.close()
 
@@ -195,18 +261,25 @@ const hex = rgb => `#${rgb.slice(0, 3).map(v => v.toString(16).padStart(2, '0'))
 // leaving out component variables (body-bg, form-valid-color) that happen to
 // share the value, so a failure points at the variable to change.
 const label = rgb => {
-  const all = raw.palette.filter(([, rgba]) => hex(rgba) === hex(rgb)).map(([name]) => name)
+  const all = palette.filter(([, rgba]) => hex(rgba) === hex(rgb)).map(([name]) => name)
   const colors = all.filter(n => !/(bg|border|color|carousel|emphasis|subtle|form)/.test(n))
   return (colors.length > 0 ? colors : all).slice(0, 3).join(', ')
 }
 
-const results = raw.pairings.filter(p => p.fg).map(p => {
-  const bg = over(p.bg, p.surface === 'blue' ? raw.blue : [255, 255, 255, 1])
-  const fg = over(p.fg, bg)
+// The canvas behind <html> is white; lay each background over it in turn,
+// from <html> down to the pairing's own element, then the text on top.
+const results = measured.filter(m => m.fgColor).map(m => {
+  let bg = [255, 255, 255, 1]
+  for (const layer of m.layers.toReversed()) {
+    if (layer) {
+      bg = over(layer, bg)
+    }
+  }
+
+  const fg = over(m.fgColor, bg)
   return {
-    id: p.id,
-    group: p.group,
-    surface: p.surface,
+    id: m.id,
+    group: m.group,
     fg: hex(fg),
     fgName: label(fg),
     bg: hex(bg),
@@ -236,7 +309,7 @@ if (jsonOut) {
 }
 
 const color = (h, n) => (n ? `${h} (${n})` : h)
-const row = r => `| \`${r.id}\` | ${color(r.fg, r.fgName)} | ${color(r.bg, r.bgName)}${r.surface === 'blue' ? ', on blue' : ''} | ${r.ratio.toFixed(2)} |`
+const row = r => `| \`${r.id}\` | ${color(r.fg, r.fgName)} | ${color(r.bg, r.bgName)} | ${r.ratio.toFixed(2)} |`
 const table = rows => ['| Pairing | Text | Background | Ratio |', '| --- | --- | --- | --- |', ...rows.map(r => row(r))].join('\n')
 
 const lines = [
