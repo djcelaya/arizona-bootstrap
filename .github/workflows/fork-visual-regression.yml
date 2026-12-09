@@ -288,12 +288,14 @@ jobs:
           if [ -f .vr-baselines/summary.json ]; then
             echo "summary=true" >> "$GITHUB_OUTPUT"
           fi
-      # Always upload something when the comparison was decided, so the
-      # newest artifact of the branch replaces any older report on the site:
-      # the report when there's something to look at, otherwise a short page
-      # saying so. fork-pages.yml deploys it after this run.
+      # Upload something whenever the comparison was decided, so the newest
+      # artifact of the branch replaces any older report on the site: the
+      # report when there's something to look at, otherwise a short page
+      # saying so. fork-pages.yml deploys it after this run. A run cancelled
+      # by a newer push uploads nothing, so it can't put a "didn't finish"
+      # page on the site while the newer run is still comparing.
       - name: Upload the report for GitHub Pages
-        if: always() && steps.scope.outcome == 'success'
+        if: ${{ !cancelled() && steps.scope.outcome == 'success' }}
         env:
           SLUG: ${{ steps.scope.outputs.slug }}
           HAS_SUMMARY: ${{ steps.vr.outputs.summary }}
@@ -326,7 +328,7 @@ jobs:
           fi
           echo "VR_REPORT_DIR=${dir}" >> "$GITHUB_ENV"
       - name: Upload the report artifact
-        if: always() && steps.scope.outcome == 'success' && env.VR_REPORT_DIR != ''
+        if: ${{ !cancelled() && steps.scope.outcome == 'success' && env.VR_REPORT_DIR != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pages-vr-report-${{ steps.scope.outputs.slug }}
@@ -334,6 +336,9 @@ jobs:
           if-no-files-found: error
           # Screenshots are PNGs already; compressing them again only costs time.
           compression-level: 0
+          # Only the newest report of a branch is ever published, and reports
+          # can be hundreds of MB, so don't keep old ones for the default 90 days.
+          retention-days: 30
       - name: Comment the result on the pull request
         if: always() && steps.scope.outcome == 'success'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
