@@ -85,6 +85,7 @@ Say in the PR when a change can affect either one. [`RELEASES.md`](RELEASES.md) 
 - Write "How to test" so a person or an agent can repeat it from a clean checkout.
 - Tick a check box only after you did the check, or the check is green.
 - Link the issue with `Closes #<number>`.
+- Never add the **visual changes approved** label. A person adds it after reviewing the visual regression report (see `FORK.md`).
 
 ## Writing style
 

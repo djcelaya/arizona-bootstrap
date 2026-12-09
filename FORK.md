@@ -143,14 +143,38 @@ with the previews, see above). A report too big for GitHub Pages (over 500
 MB, or the site over its 1 GB limit) is replaced there by a link to download
 it from the workflow run.
 
-The check passes whenever the comparison ran; it fails only if something
-broke. A PR skips it only when every file it changes is on a short list of
+The check fails when pages look different, until a person approves them:
+
+1. **No changed, new or removed pages:** the check passes.
+2. **Changed, new or removed pages:** the check fails. The PR comment lists
+   the pages, links the report and says "Needs approval".
+3. **The reviewer approves:** they look at the report and the preview. If
+   every difference is intended, they add the label **visual changes
+   approved**. The check turns green without comparing again: that run
+   carries the newest comparison forward, and the comment says "Approved".
+   If the differences aren't intended, the red check has done its job.
+4. **A new push resets the approval.** The workflow removes the label on
+   every push and on a new base, and compares again. If pages still differ,
+   the check fails until someone adds the label again.
+
+Removing the label turns the check red again. Unstable pages (never settled
+into two identical screenshots) are only reported; they don't fail the check
+(#43). The label never approves a broken run (build error, page that didn't
+load).
+
+Only a person adds **visual changes approved**, after looking at the report.
+Agents never add it, even when asked to make a check green. It is not the
+**visual change** label: that one marks PRs that change how things look,
+as a record, and stays on the PR.
+
+A PR skips the comparison only when every file it changes is on a short list of
 files that can't affect the docs' appearance (Markdown outside `site/`, other
 workflows, lint settings and the like); any other file runs the comparison.
 
-Editing a PR's title or description doesn't compare again: the run waits for
-the newest comparison of the PR's latest commit and passes only if that one
-passed. An older pass doesn't count, because a retarget or a rerun since then
+Editing a PR's title or description, or changing a label, doesn't compare
+again: the run waits for the newest comparison of the PR's latest commit and
+passes only if that one passed (or found differences that the approval label
+approves). An older pass doesn't count, because a retarget or a rerun since then
 may have failed. The
 check is never skipped, because GitHub counts a skipped required check as
 passing and a later failure doesn't undo that. A PR from another repository

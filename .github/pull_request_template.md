@@ -156,7 +156,7 @@ npm run docs-build  # result:
 - [ ] **Lint**: Docs HTML (vnu) and Docs links (linkinator)
 - [ ] **Lint**: Color contrast (tokens), with no new pairings below 4.5:1
 - [ ] **Accessibility**: Scan docs pages with axe, with no new serious or critical issues
-- [ ] **Visual regression**: Compare docs screenshots with base. Every diff is intended and explained above
+- [ ] **Visual regression**: Compare docs screenshots with base. Every diff is intended and explained above. A person approves diffs with the **visual changes approved** label
 - [ ] **Fork preview**: the preview link works and shows the change
 
 ## Checklist
