@@ -70,7 +70,7 @@ without changing the script:
 
 | Group | Pairings |
 |---|---|
-| Buttons | Every `.btn-*` color variant at rest, on hover and when active |
+| Buttons | Every `.btn-*` color variant at rest, on hover, on focus (`:focus` and `:focus-visible`) and when active |
 | Text on background | Every solid `.text-bg-*` helper (brand colors, grays, theme colors) |
 | Links on background | A plain link inside each `.text-bg-*` helper, at rest and on hover |
 | Alerts | Every `.alert-*`: its text, and its `.alert-link` at rest and on hover |
@@ -79,7 +79,7 @@ without changing the script:
 
 Colors are read from the rendered page, so a class that sets its colors
 directly is measured as correctly as one that uses Bootstrap's variables.
-Hover, focus and active are forced the way the browser DevTools' ":hov"
+Hover, focus, focus-visible and active are forced the way the browser DevTools' ":hov"
 toggles do. Backgrounds are composited from the pairing's element up through
 `<body>` (its `--bs-body-bg`). Variants made for dark backgrounds (`ON_DARK`
 in the script, such as `.btn-outline-white`) sit on `.bg-blue`. Not checked: the `-gradient-` and `-transparent-` helpers

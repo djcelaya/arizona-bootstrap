@@ -114,11 +114,12 @@ const specs = await page.evaluate(({ buttons, textBgs, alerts, links, onDark }) 
   dark.textContent = ''
   const parentFor = id => (onDark.includes(id) ? dark : document.body)
 
-  // Buttons: rest, hover and active. Disabled buttons are exempt in WCAG.
+  // Buttons: rest, hover, keyboard focus and active. Disabled buttons are
+  // exempt in WCAG.
   for (const name of buttons) {
     const id = `btn-${name}`
     const el = make('button', `btn ${id}`, parentFor(id))
-    add(id, 'Buttons', el, el, ['hover', 'active'])
+    add(id, 'Buttons', el, el, ['hover', 'focus', 'focus-visible', 'active'])
   }
 
   // .text-bg-* helpers, and a plain link inside each one.
@@ -204,7 +205,7 @@ const atRest = await measure(specs)
 const { palette } = atRest
 const measured = atRest.out
 
-// Other states: force :hover, :focus or :active on each element through the
+// Other states: force :hover, :focus, :focus-visible or :active on each element through the
 // DevTools protocol, the way the Elements panel's ":hov" toggles do.
 const cdp = await page.context().newCDPSession(page)
 await cdp.send('DOM.enable')
@@ -220,7 +221,7 @@ const nodeOf = async k => {
   return nodeIds.get(k)
 }
 
-for (const state of ['hover', 'focus', 'active']) {
+for (const state of ['hover', 'focus', 'focus-visible', 'active']) {
   const list = specs.filter(spec => spec.states.includes(state))
   for (const spec of list) {
     // eslint-disable-next-line no-await-in-loop -- One protocol call at a time.
