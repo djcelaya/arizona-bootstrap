@@ -8,7 +8,8 @@ for trying ideas before they're proposed upstream.
 
 Upstream's review site deploys to az-digital's AWS, which this fork doesn't
 have. Here, `.github/workflows/fork-preview.yml` publishes every branch to
-GitHub Pages instead:
+GitHub Pages instead, and `.github/workflows/fork-preview-comment.yml` posts
+the link on each pull request when it's opened:
 
 - `https://djcelaya.github.io/arizona-bootstrap/<branch>/` (slashes in the
   branch name become `-`)
@@ -16,6 +17,33 @@ GitHub Pages instead:
 
 The upstream review site, CDN deploy and release workflows are disabled in this
 fork's Actions settings.
+
+## Lint checks
+
+Every push and pull request runs each linter as its own check
+(`.github/workflows/fork-lint.yml`). The check's name says which npm script to
+run to reproduce a failure:
+
+| Check | Reproduce with |
+|---|---|
+| Lint / CSS & SCSS (Stylelint) | `npm run css-lint-stylelint` |
+| Lint / Unused SCSS variables (fusv) | `npm run css-lint-vars` |
+| Lint / JavaScript (ESLint) | `npm run js-lint` |
+| Lint / Docs HTML (vnu) | `npm run docs-vnu` |
+| Lint / Docs links (linkinator) | `npm run docs-linkinator` |
+
+The two docs checks run on the built docs. Build them the way the checks do
+first:
+
+```bash
+AZ_SITE_HOST=internal_files npm run docs-serve-config
+npm run dist && npm run docs-build
+```
+
+The HTML validator (vnu) needs Java, and a UTF-8 locale: under a POSIX/C
+locale its ignore list (`build/vnu-jar.mjs`) matches nothing and it reports
+hundreds of errors upstream means to skip. If that happens, run it with
+`LC_ALL=C.UTF-8`.
 
 ## Accessibility
 
@@ -100,3 +128,30 @@ The upstream visual regression workflow is left as is and only runs by hand.
   `main`.
 - The fork's `main` is upstream `main` plus the fork-only workflow. Sync by
   merging upstream into it, never by force-pushing.
+
+## Rules for fork workflows
+
+No check should end as **skipped** in the normal course of work. A skipped
+check is easy to misread as "fine", and GitHub counts a skipped required check
+as passing.
+
+- **Every job runs on every event that starts its workflow.** GitHub creates a
+  check for each job of a triggered workflow, and a job whose `if:` is false
+  shows up as skipped. So don't put event conditions (`github.event_name`,
+  `github.event.action`, `ref_type`…) in a job's `if:`.
+- **One workflow per event shape.** Work meant for different events goes in
+  separate workflows, each with only those events in `on:`. For example,
+  `fork-preview.yml` publishes on `push`/`delete`, and
+  `fork-preview-comment.yml` comments on `pull_request`.
+- **Conditional work goes in steps.** When a job sometimes has nothing to do
+  (a deleted tag, a PR from another fork), let it run, say why with a notice,
+  and end with an honest pass or failure.
+- **Give each workflow the concurrency group its own work needs.** Don't share
+  a group between unrelated work: GitHub keeps one pending run per group and a
+  newer run cancels the one waiting, so unrelated runs can silently cancel
+  each other.
+- **No `paths:` filters** on a workflow that is or may become a required
+  check. A filtered-out required check stays pending forever.
+
+The one allowed job-level `if:` is `github.event.repository.fork`, which keeps
+fork workflows from running in az-digital and is always true here.

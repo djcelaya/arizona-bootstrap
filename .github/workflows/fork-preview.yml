@@ -8,26 +8,29 @@
 #   https://<owner>.github.io/<repo>/<branch>/   (slashes in the name become -)
 #
 # The site root redirects to main's preview. Deleting a branch removes its
-# folder and its visual regression report. Opening a pull request posts the
-# preview link on it.
+# folder and its visual regression report. The preview link comment on pull
+# requests is a separate workflow, fork-preview-comment.yml (#24).
 #
 # One-time setup in the fork: Settings > Pages > Build and deployment >
 # Source: "Deploy from a branch", Branch: `gh-pages`, folder `/ (root)`.
 # (The branch appears after this workflow's first successful run.)
 #
 # Every job is skipped outside forks, so this never runs in az-digital.
+# Inside the fork, the job runs on every event that starts this workflow, so
+# it never shows up as a skipped check (FORK.md, "Rules for fork workflows").
 name: Fork preview (GitHub Pages)
 on:
   push:
     branches-ignore:
       - gh-pages
   delete:
-  pull_request:
-    types: [opened, reopened]
 
-# All deploys write to the same gh-pages branch, so run them one at a time.
+# One run at a time per branch, so a branch's push and delete land in order.
+# Different branches may deploy at once: scripts/fork-pages-publish.sh retries
+# when another run updated gh-pages first. (A single group for every branch
+# let a newer run cancel the one waiting, so some pushes never got a preview.)
 concurrency:
-  group: fork-preview-gh-pages
+  group: fork-preview-${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
   cancel-in-progress: false
 
 permissions:
@@ -40,10 +43,7 @@ env:
 jobs:
   pages:
     name: Publish or remove branch preview
-    if: >-
-      github.event.repository.fork
-      && (github.event_name == 'push'
-          || (github.event_name == 'delete' && github.event.ref_type == 'branch'))
+    if: github.event.repository.fork
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -51,9 +51,24 @@ jobs:
       # push: the pushed branch. delete: the deleted branch.
       AZ_BRANCH: ${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
     steps:
+      # `delete` also fires for deleted tags, which have no preview. `on:` can't
+      # filter by ref type, so the job runs and says so instead of skipping.
+      - name: Check what was deleted
+        id: ref
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = 'delete' ] && [ "$AZ_REF_TYPE" != 'branch' ]; then
+            echo "::notice::Deleted ${AZ_REF_TYPE} '${AZ_BRANCH}' has no preview; nothing to do."
+            echo "act=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "act=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          AZ_REF_TYPE: ${{ github.event.ref_type }}
       - name: Checkout repository to workspace
+        if: steps.ref.outputs.act == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Work out the preview folder
+        if: steps.ref.outputs.act == 'true'
         run: |
           slug=$(printf '%s' "$AZ_BRANCH" | sed -e 's#[^A-Za-z0-9._-]#-#g')
           # vr-reports/ holds visual regression reports (fork-visual-regression.yml).
@@ -79,6 +94,7 @@ jobs:
           npm run dist
           npm run docs-build
       - name: Update the gh-pages branch
+        if: steps.ref.outputs.act == 'true'
         run: |
           if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
             scripts/fork-pages-publish.sh "Preview ${AZ_BRANCH} at ${GITHUB_SHA}" \
@@ -95,36 +111,3 @@ jobs:
           url="${AZ_SITE_HOST}${AZ_SITE_BASE_URL}/"
           echo "Preview: ${url}"
           echo "Preview: <${url}>" >> "$GITHUB_STEP_SUMMARY"
-
-  comment:
-    name: Post preview link on the pull request
-    # Only for PRs from branches in this same fork: other forks' PRs get a
-    # read-only token, and their pushes don't publish here anyway.
-    if: >-
-      github.event_name == 'pull_request'
-      && github.event.repository.fork
-      && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-    steps:
-      - name: Add or update the preview comment
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            const marker = '<!-- fork-preview-pages -->';
-            const slug = context.payload.pull_request.head.ref.replace(/[^A-Za-z0-9._-]/g, '-');
-            const url = `${process.env.AZ_PAGES_HOST}/${process.env.AZ_PAGES_REPO}/${slug}/`;
-            const body = `${marker}\nReview site: ${url}\n\n_Updated by the "Fork preview" workflow on every push to \`${context.payload.pull_request.head.ref}\`. It can take a minute or two after that run finishes for GitHub Pages to show the change._`;
-
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              ...context.repo,
-              issue_number: context.issue.number,
-              per_page: 100,
-            });
-            const existing = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(marker));
-            if (existing) {
-              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
-            } else {
-              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
-            }
