@@ -1,0 +1,266 @@
+#!/usr/bin/env node
+/* eslint-env node */
+/* eslint-disable no-console -- A command-line tool. */
+// Checks the color contrast of every text/background pairing the compiled
+// theme generates, straight from dist/css/arizona-bootstrap.css, not from the
+// docs pages. See fork/contrast/README.md.
+//
+// Usage: node fork/contrast/check.mjs [--update-known] [--json report.json]
+//
+// Needs the CSS built first: npm run css-compile
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from '@playwright/test'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const root = path.resolve(here, '../..')
+const cssFile = path.join(root, 'dist/css/arizona-bootstrap.css')
+const knownFile = path.join(here, 'known-failures.json')
+
+const args = process.argv.slice(2)
+const updateKnown = args.includes('--update-known')
+const jsonIndex = args.indexOf('--json')
+const jsonOut = jsonIndex === -1 ? null : args[jsonIndex + 1]
+
+// WCAG 2.2 AA, success criterion 1.4.3: 4.5:1 for normal-size text. Button,
+// alert and badge text in this theme is under the large-text size
+// (24px, or 18.66px bold), so 4.5:1 applies to every pairing checked here.
+const MIN_RATIO = 4.5
+
+// Button classes that aren't color variants.
+const NOT_BUTTON_VARIANTS = new Set([
+  'arizona-header',
+  'arrow',
+  'check',
+  'close',
+  'close-white',
+  'group',
+  'group-justified',
+  'group-vertical',
+  'lg',
+  'sm',
+  'toolbar'
+])
+
+// Variants made for dark backgrounds, checked on $blue instead of white.
+// A variant not listed here is checked on the white page.
+const ON_DARK = new Set([
+  'btn-outline-rain',
+  'btn-outline-sky',
+  'btn-outline-white',
+  'btn-white-text-blue',
+  'btn-white-text-red',
+  'link-light'
+])
+
+if (!fs.existsSync(cssFile)) {
+  console.error(`${path.relative(root, cssFile)} not found. Build it first: npm run css-compile`)
+  process.exit(2)
+}
+
+const css = fs.readFileSync(cssFile, 'utf8')
+const classNames = prefix => [...new Set([...css.matchAll(new RegExp(`\\.${prefix}([a-z0-9-]+)[\\s,{:]`, 'g'))].map(m => m[1]))].sort()
+
+// Solid backgrounds only: the -gradient- and -transparent- helpers sit over
+// images or other backgrounds, so their contrast depends on what's under them.
+const solid = name => !name.startsWith('gradient-') && !name.startsWith('transparent-')
+const buttons = classNames('btn-').filter(n => !NOT_BUTTON_VARIANTS.has(n))
+const textBgs = classNames('text-bg-').filter(solid)
+const alerts = classNames('alert-').filter(n => !new Set(['dismissible', 'heading', 'link']).has(n))
+const links = classNames('link-').filter(n => !/^(offset|opacity|underline)/.test(n))
+
+const browser = await chromium.launch(process.env.CONTRAST_CHROMIUM_PATH ? { executablePath: process.env.CONTRAST_CHROMIUM_PATH } : {})
+const page = await browser.newPage()
+await page.setContent('<!doctype html><html><head></head><body></body></html>')
+await page.addStyleTag({ content: css })
+
+// In the page: resolve the colors each pairing actually gets from the CSS.
+// Each pairing comes back as raw [r, g, b, a] values; the math is done below.
+const raw = await page.evaluate(({ buttons, textBgs, alerts, links, onDark }) => {
+  const probe = document.createElement('span')
+  document.body.append(probe)
+  // Any CSS color (hex, rgb(), rgba(), var()) to [r, g, b, a], or null.
+  const toRgba = value => {
+    probe.style.color = ''
+    probe.style.color = value
+    if (!probe.style.color) {
+      return null
+    }
+
+    const m = getComputedStyle(probe).color.match(/[\d.]+/g)
+    return [Number(m[0]), Number(m[1]), Number(m[2]), m[3] === undefined ? 1 : Number(m[3])]
+  }
+
+  // The theme's color custom properties (--bs-red, ...), to name colors by.
+  const rootStyle = getComputedStyle(document.documentElement)
+  const rootRules = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules])
+    .filter(rule => rule.selectorText?.split(',').some(sel => sel.trim() === ':root'))
+  const props = [...new Set(rootRules.flatMap(rule => [...rule.style]))]
+    .filter(prop => prop.startsWith('--bs-') && !prop.endsWith('-rgb'))
+  const palette = props.map(prop => [prop.slice(5), toRgba(rootStyle.getPropertyValue(prop).trim())])
+    .filter(([, rgba]) => rgba && rgba[3] === 1)
+
+  const pairings = []
+  const add = (id, group, fg, bg, surface) => {
+    pairings.push({
+      id, group, surface, fg: toRgba(fg), bg: toRgba(bg) || [0, 0, 0, 0]
+    })
+  }
+
+  const make = (tag, className, parent = document.body) => {
+    const el = document.createElement(tag)
+    el.className = className
+    el.textContent = 'Aa'
+    if (tag === 'a') {
+      el.href = '#'
+    }
+
+    parent.append(el)
+    return el
+  }
+
+  // Buttons: rest, hover and active, from the variables Bootstrap's
+  // button-variant mixins set. Disabled buttons are exempt in WCAG.
+  for (const name of buttons) {
+    const id = `btn-${name}`
+    const s = getComputedStyle(make('button', `btn ${id}`))
+    const surface = onDark.includes(id) ? 'blue' : 'white'
+    for (const state of ['', 'hover-', 'active-']) {
+      const suffix = state ? `:${state.slice(0, -1)}` : ''
+      add(`${id}${suffix}`, 'Buttons', s.getPropertyValue(`--bs-btn-${state}color`).trim(), s.getPropertyValue(`--bs-btn-${state}bg`).trim(), surface)
+    }
+  }
+
+  // .text-bg-* helpers, and a plain link inside each one.
+  for (const name of textBgs) {
+    const id = `text-bg-${name}`
+    const el = make('div', id)
+    const s = getComputedStyle(el)
+    add(id, 'Text on background', s.color, s.backgroundColor, 'white')
+    add(`${id} a`, 'Links on background', getComputedStyle(make('a', '', el)).color, s.backgroundColor, 'white')
+  }
+
+  // Alerts: their text and their .alert-link.
+  for (const name of alerts) {
+    const id = `alert-${name}`
+    const el = make('div', `alert ${id}`)
+    const s = getComputedStyle(el)
+    add(id, 'Alerts', s.color, s.backgroundColor, 'white')
+    add(`${id} .alert-link`, 'Alerts', getComputedStyle(make('a', 'alert-link', el)).color, s.backgroundColor, 'white')
+  }
+
+  // Colored links, on the white page (or $blue for light ones).
+  for (const name of links) {
+    const id = `link-${name}`
+    add(id, 'Colored links', getComputedStyle(make('a', id)).color, 'transparent', onDark.includes(id) ? 'blue' : 'white')
+  }
+
+  // Body text and links on the page itself.
+  const p = make('p', '')
+  add('body text', 'Page', getComputedStyle(p).color, 'transparent', 'white')
+  add('body link', 'Page', getComputedStyle(make('a', '', p)).color, 'transparent', 'white')
+
+  return { palette, blue: toRgba(rootStyle.getPropertyValue('--bs-blue').trim()), pairings }
+}, {
+  buttons,
+  textBgs,
+  alerts,
+  links,
+  onDark: [...ON_DARK]
+})
+
+await browser.close()
+
+// Lay a translucent color over an opaque one.
+const over = (top, bottom) => [0, 1, 2].map(i => Math.round((top[i] * top[3]) + (bottom[i] * (1 - top[3])))).concat(1)
+
+// WCAG relative luminance and contrast ratio.
+const luminance = rgb => {
+  const [r, g, b] = rgb.slice(0, 3).map(v => {
+    const c = v / 255
+    return c <= 0.040_45 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return (0.2126 * r) + (0.7152 * g) + (0.0722 * b)
+}
+
+const contrast = (a, b) => {
+  const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (l1 + 0.05) / (l2 + 0.05)
+}
+
+const hex = rgb => `#${rgb.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join('')}`
+
+// Name a color after the theme's color variables (red, gray-500, primary),
+// leaving out component variables (body-bg, form-valid-color) that happen to
+// share the value, so a failure points at the variable to change.
+const label = rgb => {
+  const all = raw.palette.filter(([, rgba]) => hex(rgba) === hex(rgb)).map(([name]) => name)
+  const colors = all.filter(n => !/(bg|border|color|carousel|emphasis|subtle|form)/.test(n))
+  return (colors.length > 0 ? colors : all).slice(0, 3).join(', ')
+}
+
+const results = raw.pairings.filter(p => p.fg).map(p => {
+  const bg = over(p.bg, p.surface === 'blue' ? raw.blue : [255, 255, 255, 1])
+  const fg = over(p.fg, bg)
+  return {
+    id: p.id,
+    group: p.group,
+    surface: p.surface,
+    fg: hex(fg),
+    fgName: label(fg),
+    bg: hex(bg),
+    bgName: label(bg),
+    // Rounded down, so 4.499 never shows as a passing 4.50.
+    ratio: Math.floor(contrast(fg, bg) * 100) / 100
+  }
+})
+
+const failing = results.filter(r => r.ratio < MIN_RATIO)
+const known = fs.existsSync(knownFile) ? JSON.parse(fs.readFileSync(knownFile, 'utf8')).failures : []
+const knownSet = new Set(known)
+const isNew = failing.filter(r => !knownSet.has(r.id))
+const fixed = known.filter(id => !failing.some(r => r.id === id))
+
+if (updateKnown) {
+  const ids = failing.map(r => r.id).sort()
+  fs.writeFileSync(knownFile, `${JSON.stringify({
+    $comment: 'Pairings below 4.5:1 that already existed when they were listed. The check fails only on pairings not listed here. Remove an entry once it is fixed; regenerate with: node fork/contrast/check.mjs --update-known',
+    failures: ids
+  }, null, 2)}\n`)
+  console.log(`Wrote ${ids.length} known failures to ${path.relative(root, knownFile)}.`)
+}
+
+if (jsonOut) {
+  fs.writeFileSync(jsonOut, `${JSON.stringify({ minRatio: MIN_RATIO, results }, null, 2)}\n`)
+}
+
+const color = (h, n) => (n ? `${h} (${n})` : h)
+const row = r => `| \`${r.id}\` | ${color(r.fg, r.fgName)} | ${color(r.bg, r.bgName)}${r.surface === 'blue' ? ', on blue' : ''} | ${r.ratio.toFixed(2)} |`
+const table = rows => ['| Pairing | Text | Background | Ratio |', '| --- | --- | --- | --- |', ...rows.map(r => row(r))].join('\n')
+
+const lines = [
+  `## Color contrast: ${isNew.length === 0 ? 'no new failures' : `${isNew.length} new failure${isNew.length === 1 ? '' : 's'}`}`,
+  '',
+  `Checked ${results.length} text/background pairings from the compiled CSS against WCAG AA (${MIN_RATIO}:1). ${failing.length} are below it, ${failing.length - isNew.length} of them already known.`,
+  ''
+]
+if (isNew.length > 0) {
+  lines.push('### New failures', '', 'Raise the contrast, for example by changing the color variable named, or add the pairing to `fork/contrast/known-failures.json` with a reason in the PR.', '', table(isNew), '')
+}
+
+if (fixed.length > 0) {
+  lines.push('### Fixed', '', 'These known failures now pass. Remove them from `fork/contrast/known-failures.json`:', '', ...fixed.map(id => `- \`${id}\``), '')
+}
+
+if (failing.length - isNew.length > 0) {
+  lines.push('<details><summary>Known failures</summary>', '', table(failing.filter(r => knownSet.has(r.id))), '', '</details>', '')
+}
+
+const summary = lines.join('\n')
+console.log(summary)
+if (process.env.GITHUB_STEP_SUMMARY) {
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`)
+}
+
+process.exit(isNew.length > 0 && !updateKnown ? 1 : 0)

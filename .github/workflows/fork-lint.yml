@@ -10,6 +10,7 @@
 #   Lint / JavaScript (ESLint)           npm run js-lint
 #   Lint / Docs HTML (vnu)               npm run docs-vnu
 #   Lint / Docs links (linkinator)       npm run docs-linkinator
+#   Lint / Color contrast (tokens)       npm run css-contrast
 #
 # The two docs checks need the docs built first. They build them the way
 # upstream's lint does (scripts/lint.sh): with AZ_SITE_HOST=internal_files, so
@@ -23,6 +24,10 @@
 # ignore list (build/vnu-jar.mjs) uses curly quotes, which Java only reads
 # correctly under a UTF-8 locale; under a POSIX/C locale nothing is ignored
 # and it reports hundreds of errors upstream means to skip.
+#
+# The color contrast check needs the CSS built first (npm run css-compile) and
+# Playwright's Chromium (npx playwright install chromium). See
+# fork/contrast/README.md.
 #
 # Problems also show as inline annotations on the pull request's changed
 # files: ESLint through the matcher actions/setup-node installs, Stylelint
@@ -156,3 +161,24 @@ jobs:
           npm run docs-build
       - name: npm run docs-linkinator
         run: npm run docs-linkinator
+
+  contrast:
+    name: Color contrast (tokens)
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository to workspace
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build the CSS
+        run: npm run css-compile
+      - name: npm run css-contrast
+        run: npm run css-contrast

@@ -31,6 +31,7 @@ run to reproduce a failure:
 | Lint / JavaScript (ESLint) | `npm run js-lint` |
 | Lint / Docs HTML (vnu) | `npm run docs-vnu` |
 | Lint / Docs links (linkinator) | `npm run docs-linkinator` |
+| Lint / Color contrast (tokens) | `npm run css-compile && npm run css-contrast` |
 
 The two docs checks run on the built docs. Build them the way the checks do
 first:
@@ -44,6 +45,13 @@ The HTML validator (vnu) needs Java, and a UTF-8 locale: under a POSIX/C
 locale its ignore list (`build/vnu-jar.mjs`) matches nothing and it reports
 hundreds of errors upstream means to skip. If that happens, run it with
 `LC_ALL=C.UTF-8`.
+
+The color contrast check computes the contrast of every text/background
+pairing in the compiled CSS (buttons and their states, `.text-bg-*` and the
+links inside them, alerts, colored links) and fails on any new pairing below
+WCAG AA's 4.5:1. Pairings that already failed are listed in
+`fork/contrast/known-failures.json`. It needs Playwright's Chromium
+(`npx playwright install chromium`); see `fork/contrast/README.md`.
 
 ## Visual regression
 

@@ -8,6 +8,7 @@
   "scripts": {
     "start": "npm-run-all --parallel watch docs-serve",
     "css": "npm-run-all css-compile css-prefix css-minify svg-minify",
+    "css-contrast": "node fork/contrast/check.mjs",
     "css-compile": "sass --load-path=node_modules --style expanded --source-map --embed-sources --no-error-css scss/:dist/css/",
     "css-lint": "npm-run-all --aggregate-output --continue-on-error --parallel css-lint-*",
     "css-lint-stylelint": "stylelint \"**/*.{css,scss}\" --cache --cache-location .cache/.stylelintcache",
